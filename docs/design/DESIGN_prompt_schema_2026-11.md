@@ -6,10 +6,11 @@ extraction error list (DEVLOG.md, entry 2026-11-24 (5)). Part C lists the decisi
 author. Part D is the build order, the checks and the run. No prompt, schema, hash pin or code has
 been changed for this note, and no model call has been made.
 
-**Since then:** D1 and D1b (2026-11-24), D2b, D3 and D2c (2026-11-25) are done; Part D says what
-each found or built. D1 was read-only; D1b, D2b and D2c changed code, scripts and tests, and D3
-the schema as well (0.8.0). No prompt, request schema or hash pin has changed, and no model call
-has been made.
+**Since then:** D1 and D1b (2026-11-24), D2b, D3 and D2c (2026-11-25) and D4 (2026-11-26 to
+2026-11-28) are done; Part D says what each found or built. D1 was read-only; D1b, D2b and D2c
+changed code, scripts and tests, and D3 the schema as well (0.8.0). D4 changed code, scripts and
+tests, and with them the prompts, the request schemas and five hash pins. No model call has been
+made.
 
 The change is one vintage event. Every prompt it touches is re-pinned together, so the run after
 it measures one prompt set, not a sequence of them.
@@ -64,6 +65,22 @@ it measures one prompt set, not a sequence of them.
   author as a decision, C15 to C22, with the facts and a recommendation. What the reviews found
   in D2c's own code is fixed or, where the fix is the author's call, put to the author with the
   rest (Part D).
+
+**2026-11-26, by the author, after D2c:**
+
+> "start D4"
+
+- Read as the go-ahead for the items already ruled: the prompt lines of B1 and B2, B3 to B5, B7
+  to B10 and B13, C7, C8, C9, the prompt line of C10 and C12, with C2 for the partial rule of the
+  intersubject row. B6 is the inference pass (D5) and changes no prompt. **D4** is built (Part D).
+- C22 had no ruling. It was put to the author for D4 with a recommendation, and C7's member check
+  cannot be built without deciding it one way: it is built as recommended and put to the author
+  again (C25). C16 had no ruling either and is not built (C34).
+- What the build leaves to the author is put as the decisions C23 to C44 (Part C), each with the
+  facts and a recommendation: the choices the build had to make to build the ruled items, what
+  it, its mapping and its reviews found beside them, one part of a ruled item that is not built
+  (C32) and one earlier recommendation carried over (C34). What was found beside the ruled items
+  has no ruling and is not built.
 
 ## Part A: facts, read-only, at HEAD `0d9122c`
 
@@ -843,6 +860,338 @@ text repair does not map and the quote check's word reader).
   - Recommendation: a member the field's block refuses for the term is refused from the model
     too; the value keeps the paper's words and is flagged.
 
+### Put to the author after D4 (2026-11-28)
+
+Each fact below was run under HEAD `ffdc07b` and under the D4 working tree ("D4"), the last time
+on 2026-11-28; "both" means the two give the same result. The sentences and wordings are
+constructed, but for the three stored values C27 counts. C23 to C29, C37, C39, C40 and C42 are
+choices D4 had to make to build the ruled items. The others but C32 and C34 are what the build,
+its mapping and its reviews found beside the ruled items. No change that a recommendation asks
+for is built. C32 is a part of a ruled item (B13's mark in the report) that D4 does not build,
+and C34 carries an earlier recommendation over (C16).
+
+- **C23. C7's refusal and the rule of 2026-11-09.** Item 2 of 2026-11-09 left every category to
+  the checking pass and matched only tool names and numbers against the quote. C7 says "a member
+  returned with no term from the quote is refused". D4 reads C7 as the later ruling for the
+  fields that have members.
+  - D4: the value "before" with the member `before`, beside the sentence "The band-pass filter
+    and the nuisance regression were both applied.", is refused
+    (`value_unsupported_by_quote`). Under HEAD the same value was kept.
+  - The whole value is refused, not the member alone: a value with no term in its quote is the
+    inference from silence C7 names, and its words are not the paper's either.
+  - A list is refused whole when one of its terms has no term in the quote, as HEAD refuses a
+    list for one tool name its quote does not hold.
+  - An answer with no member slot is read as before: a value the checking pass supplies, and a
+    re-check of a record made before D4.
+  - Recommendation: confirm this reading.
+- **C24. An empty member.** The prompts ask for a member, or "-", on every such field. D4 reads
+  an empty or absent member as no statement about the reading: the alias table's reading
+  stands, as under HEAD ("white matter" with no member is `white_matter`). C7's refusal still
+  applies to such an answer: "before" with an empty member, beside the sentence of C23, is
+  refused. Only "-" is the model's "none of the members".
+  - Recommendation: keep. Read as "-", an empty slot would take the table's member off every
+    value of a model that leaves the slot out.
+- **C25. Three refusals of the model's member beyond C7's four cases.** C7 lets the model's
+  member stand where the table has no alias for the term. D4 refuses it in three cases. In each
+  the paper's words are kept, a note is recorded, and the checking pass is told.
+  - A block of the field keeps the member off the words (C22, built as recommended): "non-rigid"
+    read as `rigid`.
+  - The words are a family term: "MSM folding-based registration" read as `msm_sulc` stays a
+    family term.
+  - The table ties the member to a number that is not there: "grand mean" beside the intensity
+    value 100 is not `fsl_grand_mean_10000`.
+  - Recommendation: keep the three.
+- **C26. A term that names members without resolving keeps any member the model gives.** That
+  is the premise C12 was ruled on. D4: "CAT12 (SPM12)" read as `other` is `other`, the model's
+  reading; "CONN toolbox (SPM)" read as `spm` is `spm`; "SPM12 in MATLAB" read as `custom` is
+  `custom`; "FLIRT and bbregister" read as `ants` is `ants`.
+  - The second build refused every member but the one the words name. Its review showed the
+    cost: `other` was refused for "CAT12 (SPM12)" and `dartel` for "DARTEL (SPM12)", and the
+    SPM member was the only one such a wording could take. The refusal was taken out.
+  - Recommendation: keep it as built. The report marks such a member as the model's reading,
+    and the checking pass reads the sentence.
+- **C27. A value cut out of a blocked form.** A block reads a term. A value that copies part of
+  the paper's phrase passes it: "rigid" quoted from "a non-rigid transformation" is `rigid`,
+  and "six motion parameters" quoted from "six motion parameters and their derivatives" is
+  `6param` (both, unchanged: HEAD records the same from the token).
+  - The second build read the block against the quoted sentence as well. Its review found
+    right members taken off on chance matches: "ordinary least squares", "24 participants" and
+    "expanded" in the sentence each took `6param` off "six motion parameters". In the six
+    stored record sets, three values hold a member whose block reads their sentence and not
+    their own words: two are such chance matches (gordon_2014, vanderwal_2016) and one is a
+    wrong member (ladouceur_2023). The reading was taken out.
+  - The prompts now ask for "the whole phrase ... with every word that bears on which member
+    it is".
+  - Recommendation: leave it to the prompt and the checking pass for this vintage. If the run
+    shows such values, give each block that needs it a pattern of its own for the sentence.
+- **C28. The checking pass's values have no member.** A value the checking pass supplies is one
+  string, read by the alias table as under HEAD. C7's contract does not reach it: a supplied
+  term the table does not know stays without a member, and no refusal of C23 or C25 applies.
+  - Recommendation: leave it for this vintage. Giving the verdict a member slot changes the
+    checking pass's request schema and its prompt again.
+- **C29. The detrend rule after the member check** (beside C19). The rule of 2026-10-28 gives
+  the field the highest order its sentence names. D4 withholds it from a term the member check
+  left without a member, where the answer carried a reading ("-" or a member of the field):
+  "No linear detrending" read by the model as `none` and by the table as `linear` keeps its
+  words and gets no member, and a diagnostic records that the rule would have given `linear`.
+  A term that has a member is raised as before, the model's own member included. A re-check
+  still does not apply the rule (C19).
+  - The model's `none` stands for a term the table leaves unresolved, and the rule leaves
+    `none` alone (C14): "linear and quadratic trends" read as `none`, beside "Linear and
+    quadratic trends were removed.", is recorded as `none`. HEAD gave that value `quadratic`
+    from the sentence.
+  - Recommendation: keep.
+- **C30. The request schemas are not pinned.** Three of the class docstrings that are sent to the
+  model with the request are D4's: two are new (`TermFieldResult`, `TermVariantResult`) and one
+  was reworded (`PreprocessingExtraction`). Five request schemas changed. The pin test covers the
+  prompt constants only, so a later change to these texts moves no hash.
+  - Recommendation: pin the tool schema of every response model beside the prompt hashes,
+    before the run (D6).
+- **C31. B9's count rule rests on the prompt.** The lines of the coregistration transform and
+  the normalization warp say that a count other than 6 or 12 is returned with member "-". No
+  rule of the table says it: "9 degrees of freedom" with the model's `affine` is recorded as
+  `affine`, the model's reading, on both fields (D4). Where the wording prints the member's
+  name beside such a count, the table reads that member: "a 9-parameter affine transformation" is
+  `affine` (the coregistration transform under HEAD, both fields under D4). With the model's
+  "-", as the lines ask, the term is then kept with no member, and its note says the table reads
+  `affine` (D4).
+  - Recommendation: a block on `rigid` and `affine` for a stated count that is not theirs, as
+    one closed pattern, built with C17.
+- **C32. B13's mark in the report.** B13 also proposed that the report mark a value quoted
+  only from the supplement. D4 builds the prompt sentence and not the mark.
+  - Recommendation: build it with the display work of D5.
+- **C33. The hop and the intersubject row.** Call S now asks the method and the warp of spatial
+  normalization, so the hop asks a cited paper for those two and no longer lists the row as
+  outside its calls. Target space, resolution and the surface kind are asked by no hop call, as
+  under HEAD.
+  - Recommendation: the hop's report line says which fields of the row were not asked.
+- **C34. C16 was recommended for D4 and has no ruling.** It is not built. The rule C12 needed
+  (`TermRules.alone`) exists now, so C16 is one entry on each of the two fields, with the gates
+  of C12. Until then the bare alias resolves inside a longer wording, and a model's `other` for
+  it differs from the table's member: "SAMSEG (FreeSurfer)" read as `other` is kept with no
+  member, since the table reads `freesurfer_recon_all` (D4).
+  - Recommendation: rule on C16, and build it before the run if ruled in.
+- **C35. Who reads the model's member as a member.** The KB's dependent defaults
+  (`kb_client.base_pipeline._member_of`) and the hop's rule `rigid_no_nonlinear` read a term's
+  member whatever its status. A member that is the model's reading drives them as a
+  table-resolved one does. The report marks such a member; the pseudo-code and the checking
+  pass's draft do not.
+  - Recommendation: accept for this vintage, and decide with D5 whether an inference may rest
+    on the model's reading.
+- **C36. A normalization in two stages.** The warp is one term. No rule says which member "an
+  affine registration followed by a nonlinear warp" takes; the table resolves no member for it
+  and the model's member stands, `nonlinear` or `affine` (D4).
+  - Recommendation: one sentence on the warp's line (the class of the last stage), at this
+    vintage if ruled before the run.
+- **C37. "other" and "-".** D4 tells the model, in every call, that the member is "-" for words
+  that mean none of the listed members, and that a tool or method the list does not name is
+  `other` where `other` is listed, with the paper's words for it. Calls T and S add that such a
+  tool takes "-" where `other` is not listed. The shared call alone adds that "-" is for a term
+  that does not say which one (a generic term, a family name without its variant). Calls T and S
+  have no sentence on such a term, and a model may read it as an unlisted tool there: "FSL tools"
+  on the coregistration method read as `other` is recorded as `other`, the model's reading, and
+  read as "-" it has no member (D4).
+  - Recommendation: confirm, and add the shared call's sentence on a term that does not say
+    which one to the rule "Fields with members" of calls T and S before the run. That moves
+    two hashes.
+- **C38. What the scripts cannot know.** A record keeps what the model wrote in `member` only on
+  a diagnostic. `reresolve_terms.py` leaves four kinds of term as stored: a term stored as
+  `other` and a member that is the model's reading (both as before D4), and, since D4, two kinds
+  of the extraction's own term that holds no member: a term kept in the paper's words because the
+  readings differ, for as long as today's table reads a member for its words, and a detrend term
+  from which the rule was withheld. Every other term of the fields the script reads is read again
+  with today's table (C43 names the one field with members that neither script reads). The audit
+  shows the two kinds D4 adds as stored.
+  - A member that is the model's reading is left as stored also under a later table whose
+    block would refuse it for those words: "a deep network" read as `synthstrip` stays
+    `synthstrip`, and the audit still lists it as the model's member, where a new extraction
+    under that table keeps the words with no member (D4).
+  - A value with no diagnostic (the model agreed with the table, or declined where the table
+    had no member) cannot be put before the member check again.
+  - A term whose note names a member the check refused (blocked, on a family term, gated)
+    takes today's table member after a table change, also where that is not the member the
+    model read. A new extraction would keep such words with no member.
+  - A note names its item by its words. Where the same words stand twice in one list and one
+    copy was kept ("white, CSF, white and gray matter", the second "white" kept), the
+    scripts keep every copy that holds no member and that today's table reads a member for.
+    Under a later table that reads the bare "white" as a member, the first copy, which the
+    model declined at extraction, is left as stored with the kept one (D4).
+  - Recommendation: with D5, store the model's member for every such answer on the record, and
+    let the scripts run the member check itself.
+- **C39. The quote of a wording that C12 stops from resolving.** C12 gives up the member of
+  "CONN toolbox (SPM)" on the premise that the stricter table costs no value. Under HEAD the
+  alias resolved the wording, so its value was supported by a name of SPM's member in the
+  quote: beside "Regression was done in CONN, which runs on SPM." HEAD kept it as `spm`.
+  - D4 keeps that reading of the quote for the wordings C12 alone stops: the table gave the
+    wording a member until C12, and nothing but C12 keeps it from that member now. Beside the
+    same sentence the value is kept with no member (no member slot, or "-"), and kept as `spm`,
+    the model's reading, where the model gives that member. Read as `other` it is refused: only
+    the words count for any other member.
+  - The names are read as HEAD read them, by the tokens of the quotes joined, and the same
+    way with no member and with the alias's member. The words themselves are read as any
+    term's (C23). A stopped wording that is not tool-shaped ("the spm toolbox") is checked
+    only where it has a member: with none it is kept unchecked, as under HEAD.
+  - A wording the table never resolved is read by its own words (both): "3dTproject (SPM)" and
+    "CAT12 (SPM12)" beside that sentence are refused.
+  - The support is any name of the member, as under HEAD: "CONN toolbox (SPM)" on the
+    coregistration method is kept beside "Functional images were coregistered to the T1
+    image.", through the alias "coregister" of `spm_coreg` (both; HEAD with the member).
+  - Recommendation: keep. The alternative reads such a wording by its own words alone and
+    loses a value HEAD kept wherever the sentence words it otherwise.
+- **C40. Prompt wording that no ruling gives.** The rulings quote a sentence for B3, B7, B8,
+  B13 and two for B9, and the prompts carry them: B3's, B13's and B9's on the target space
+  word for word; B7's and B8's with double quotation marks and the prompts' own words for the
+  statuses ("yes", "missing", "deferred"), and B8's with the additions below; B9's on the
+  transform reworded as below. A test builds B7's and B8's prompt sentences from the rulings'
+  by those changes. B5 quotes a sentence too ("Return the paper's words. Do not return a
+  canonical token unless ..."), and the prompts do not carry it: C7's ruling took the term with
+  its member over B5 as written, and the rule on value and member stands in its place. The rest
+  of the new text was written for D4:
+  - whole rules: "Fields with members" in calls T and S and the paragraph at the top of the
+    shared call (C7), with the lines on `member` in each prompt's description of the output;
+    the threshold format (C9); the line on smoothing_approach (C10); the opening of the
+    normalization section (B2); and one sentence of the checking pass (what a draft line
+    shows for a member and for a value with none; that the reason slot may hold a note);
+  - B4's rule on each method line, in one sentence: "A pipeline or package named for the
+    whole analysis is NOT this field, unless the text says this step ran in it";
+  - additions to a ruling's sentence: in B8's the label "A pipeline's defaults:", the three
+    fields of a deferral, and "<toolbox>" where the ruling's example names a toolbox; after
+    B13's, two sentences (where the supplement begins in the text; detail only the supplement
+    states is reported as usual); in B9's on the transform, rigid glossed as 6 degrees of
+    freedom beside affine as 12, the example written out ("9 degrees of freedom"), and the
+    count returned "with member "-"";
+  - smaller rewordings: the shared call's FIREWALL paragraph and its examples speak of a
+    value and a member ("A member is correct ONLY when the paper's own text names or
+    describes it"); "For the six targeted Layer-2 fields" lost its count, and the sentence
+    after it became "A field with members takes value and member as said at the top."; "A
+    cost function alone is NOT a tool"; the line of the distortion method no longer says to
+    write other as "other (the paper's own words for it)"; the gloss of `after` on the
+    slice-timing order; call S's opening sentence names the two fields of intersubject
+    registration; one dated heading of the checking pass lost its date, as B10 removes the
+    others;
+  - glosses. Every field line lists the members of its field, so members HEAD's lines did
+    not offer are named now. Ten members new to a line carry a gloss: `12param`'s is B1's own
+    ("the six and their first derivatives"), rigid and affine on the new line of the warp
+    are glossed as on the coregistration transform (B9), and seven were written for D4:
+    - `global_signal` ("a threshold on the global or average signal, in standard
+      deviations"), `fieldmap_less` on the distortion method ("a correction that uses no
+      field map"), `boundary_based` ("boundary-based registration, BBR"), `ssd` ("sum of
+      squared differences"), `study_specific` ("a template built from the study's own
+      subjects"), `ants_syn` ("ANTs with its SyN transform");
+    - `flirt_bbr`: "only where BBR is written right after FLIRT: as one name, the two joined
+      by nothing but spaces, hyphens, underscores or dashes ("FLIRT-BBR"); joined by the
+      word with ("FLIRT with BBR"); or BBR alone in round brackets ("FLIRT (BBR)"). FLIRT
+      named beside BBR in any other way is flirt". These are the forms the alias table reads
+      as `flirt_bbr` in their plain spellings; it reads "FLIRT using BBR" and "BBR in FLIRT"
+      as `flirt` (both). A gloss narrower or wider than the table costs a member: the
+      model's `flirt` for "FLIRT with BBR", or its `flirt_bbr` for "FLIRT using BBR", differs
+      from the table's member and the term is kept with none (D4). The line is prose and the
+      table a matcher, so on an unusual dash, bracket or spacing the two may still read
+      differently, with the same outcome. The name with a space is described and not quoted,
+      because the stored records of four papers print it, and the build adds to the
+      prompts no quoted phrase that a stored record holds, but for one row name of the
+      checklist (the gates of D4).
+  - Recommendation: read the four prompt diffs and confirm the wording, or reword it before
+    the run. A change moves the hashes again.
+- **C41. B7 and B3 beside their neighbours.** B7's sentence stands where the ruling places it,
+  in the shared rules of calls T and S and in the checking pass. Four things follow from its
+  wording, and a fifth from B3's, and are left as ruled:
+  - "the data were denoised" names none of call T's three steps of that row (ICA denoising,
+    CompCor, nuisance regression), and the sentence does not say which performed field takes
+    it;
+  - for a step named under a pipeline's defaults, B7 makes the step's parameters "missing"
+    and B8 makes them "deferred";
+  - for a step named with a citation ("images were coregistered as described in ..."), B7
+    makes the parameters "missing" and the deferral rule beside it makes them "deferred";
+  - the checking pass carries B7 and the shared call does not, so a generic term the shared
+    call keeps in the paper's words may be judged by B7's sentence there;
+  - the per-acquisition call carries B3's sentence beside its own prefix, which sends a value
+    described only for another acquisition to "missing". HEAD's part rule pulled the same
+    way ("applied ... to one dataset ... give it with applies_to").
+  - Recommendation: add "for the step the sentence names" and "unless the sentence attributes
+    the step to a citation or a pipeline" to B7 before the run, and one sentence to the
+    per-acquisition prefix saying that it wins there; or leave both and read the run.
+- **C42. ANTs and its SyN transform on the normalization method (B2).** B2 lists the members
+  `ants` and `ants_syn` and no way to tell them apart. D4: "ANTs SyN" and "SyN" are aliases of
+  `ants_syn`, "ANTs" of `ants`, and a block keeps the plain alias off a wording that names SyN.
+  No rule resolves such a wording: "ANTs symmetric normalization" has no member from the table,
+  the model's `ants_syn` stands for it and its `ants` is refused.
+  - The first build had the aliases alone: "ANTs symmetric normalization" was `ants`, and the
+    model's `ants_syn` was refused as differing. The second resolved every wording that holds
+    both names to `ants_syn`, negated and two-tool wordings included ("FNIRT, not ANTs SyN").
+  - The block reads no negation (C14): the model's `ants` is refused for "ANTs affine, no SyN".
+    A form it does not read keeps the table's `ants`: "ANTs SYNQUICK".
+  - Recommendation: keep.
+- **C43. The audit and the fifth member field of the shared call.**
+  `temporal_standardization.method` resolves by its member tokens alone: its table of 2026-10-26
+  serves the quote check and resolves nothing, on the author's condition of that day. Under C7
+  the model returns the paper's words there, so a member is the model's reading for every wording
+  but a token: "z-scored" read as `voxel_temporal_zscore` is recorded as that member with the
+  status `model_mapped` (D4), where HEAD recorded the token as resolved. The two scripts read the
+  37 coverage fields that have members (35 under HEAD; the two of B2 are new) and, as under HEAD,
+  four of the shared call's five, so the audit does not list those wordings as alias candidates,
+  which C7 names B12 for.
+  - Recommendation: add the field to the two scripts before the run. The audit then lists its
+    wordings, and nothing resolves differently. Whether its table should resolve is a
+    separate ruling.
+- **C44. Five things the last three reviews found beside D4's own work.** The reviews of D4's
+  thirteenth, fourteenth and fifteenth build found them. Each item says what is older than D4 and
+  what is new with it. The second is fixed for an answer of D4, and no other fix is built.
+  - `reresolve_terms.py` and the audit read a term of the intensity convention that holds a
+    member with the record's intensity value, and where the record holds none, with the number
+    that member's aliases are tied to. A wording the table reads through an alias tied to no
+    number may hold another member's alias that fires at that number: "global mean intensity to
+    10,000 after median scaling" is `fsl_grand_mean_10000` with no number, and no member at
+    10000. On a record that holds no intensity value each run of `reresolve_terms.py` then
+    turns the term over, from the member to none and back, with the table unchanged, and the
+    audit shows the record as extracted as stale, its term among the unresolved wordings (both).
+    A second run over the six record sets of the gates writes none of the 150 files differently.
+  - A re-check reads the convention with the intensity value the record holds when the
+    convention's turn comes. Where both fields were refused for their quote, the convention
+    comes first, as the extraction lists them, and the record holds no number yet. An answer
+    with no member slot is then read with no number: "grand mean scaling" beside "... set to
+    10000", which the extraction resolves as `fsl_grand_mean_10000`, comes back with no member,
+    and the intensity value 10000 is restored after it (both). An answer of D4 is read there
+    with the model's intensity value, which the diagnostic of that field keeps, and comes back
+    as the extraction gives it, whichever of the two comes first (D4).
+  - The report and the pseudo-code say "not in AESPA's vocabulary" of a list item that the
+    member check kept with no member and that the table reads only with the next item's noun:
+    "white" in "white and gray matter", where the model wrote "-" for it (D4). The record's
+    note says the table read `white_matter`, and the audit shows the item as kept. HEAD
+    recorded `white_matter`.
+  - The line of the slice-timing reference glosses `specific_time` as "a reference time such as
+    the middle of the TR", under HEAD as under D4, and the table reads the bare alias "middle" as
+    `middle` where the text writes the TR out: "the middle of the repetition time" and "the
+    middle of each TR" are `middle`, and "the middle of the TR" is `specific_time` (both). The
+    line and the table are older than D4, and what they cost is new with it. Beside "... the
+    middle of the repetition time" HEAD recorded the token `specific_time`, which its prompt
+    asked for. Under D4 the same token is refused, since the quote holds no name of that
+    member, and the words with that member are kept with no member, since the table reads
+    `middle` (D4).
+  - An answer whose value is empty is recorded as a term with empty words: on the coregistration
+    method and the pass type, under HEAD and, with "-" or an empty slot, under D4, and a re-check
+    gives an empty raw value back the same way (both). Under D4 the answer is refused where its
+    slot holds a member of the field (D4).
+  - Recommendation: fix the first and the third with the script and display work of D5, and
+    with them the rest of the second (restore the intensity value before the convention is
+    read, for an answer with no slot); the fourth with the next change of the tables (the
+    spelled-out forms as aliases of `specific_time`, or the bare alias kept off a wording that
+    names the TR); the fifth in the extraction (a term whose words are empty is no term). For
+    the first: read a term that holds a member, on a record with no intensity value, with the
+    first of the member's number and no number at which the table still reads the member. For
+    the third: let the report ask about a list item as the list resolver reads it.
+- **Limits left as they are, for the record.**
+  - The quote test is lexical: a name of the member that is also a common word ("a" for the
+    anatomical CompCor, "before", "linear"), or the word "none" standing in the quote for
+    another reason, passes it.
+  - A value cut down to the bare alias "SPM" from a sentence about a toolbox resolves as the
+    whole wording.
+  - A number after a semicolon is read as a threshold whatever it counts.
+  - A list's items are the splitter's: a model that counts them otherwise loses its members
+    for that value (`model_members_not_aligned`).
+  - A value that copies one half of a hyphenated compound whose hyphen ends a line ("affine"
+    from "affine-", line break, "based registration") is refused; the whole phrase is kept.
+
 ## Part D: build order, checks and the run
 
 - **D1. Done 2026-11-24, read-only (A6).** B5's two unknowns are traced. The trace was widened to
@@ -1298,6 +1647,9 @@ text repair does not map and the quote check's word reader).
     - `model_mapped` (D4): the report, the pseudo-code and the checking pass's draft show the
       member as they show a table-resolved one; the detrend rule rebuilds such a term as
       resolved.
+    - Since D4 (2026-11-26): the report marks a `model_mapped` member; the pseudo-code and the
+      checking pass's draft show it as before; the detrend rule records a member it raises as
+      resolved and leaves a model's member it does not raise `model_mapped` (D4, Readers).
     - the two statuses (D5): `kb_client.fill_dependent_defaults` and
       `extractor._apply_resolved_citations` replace such an arm with a default;
       `kb_client._get_pipeline_ref`, `certain_version` and `motion_inference._base_pipeline_ref`
@@ -1338,12 +1690,634 @@ text repair does not map and the quote check's word reader).
     - Suites: extractor_mvp 1,901 passed (2 live skipped), root 375; pre-commit clean on the
       second pass. The code commit passes on its own in a scratch export of `7df91eb` (1,899 and
       372 passed; the tests that read untracked files skip there, as in CI).
-- **D4. Prompts:**
-  - B2-B9 and B10's cleanups in one commit, with B13 and the prompt lines of C7 and C9 where
-    ruled in;
-  - each re-pinned hash with its dated note and the superseded hash;
-  - the copies at PIN:388-396;
-  - a DEVLOG entry naming every changed prompt.
+- **D4. The prompts, and the term with its member. Built 2026-11-26 and in the night to
+  2026-11-27, with the last test cases on 2026-11-28** (prompt text, request schemas, extractor
+  code, three scripts and tests; no spec schema, no pinned scorer and no model call; no stored
+  record rewritten; the go-ahead is in section 0). It was built seventeen times. A full review
+  round read each of the first fifteen builds, a narrow check read what the sixteenth changed,
+  and the seventeenth adds the test cases that check asked for and was not reviewed. Where the
+  build differs from the plan or from an earlier build of its own, the item says so. What it
+  leaves for the author is C23 to C44 (Part C).
+  - **The answer of a field that has members (C7).** Such a field answers with the class
+    `TermFieldResult`: `value` is the paper's words and `member` is the member the model reads
+    them as. Its variants are `TermVariantResult`, each with its own `member`.
+    - The class is used for every coverage field of value kind `term` or `term_list` (calls T and
+      S, and so the citation hop's two calls) and for the five fields of the shared call that
+      have members. Every other field answers with the class it had, `motion_correction.method`
+      among them: it has a closed list of members and is asked by the motion call, whose prompt
+      D4 leaves byte-identical, and its answer has no member slot.
+    - No validator reads `member`. It is checked after the call.
+    - `"-"` in `member` says that the model reads the words as none of the members. An empty or
+      absent `member` says nothing about the reading: the alias table's reading stands. The quote
+      rule below applies to such an answer as to any other that has the slot (C24).
+    - A list field gives one member per item, in the order of the items, in one string (separated
+      by semicolons or commas). The items are made by the list splitter, as under HEAD. One `"-"`
+      for a value of several items is read as `"-"` for each item. Otherwise, where the number of
+      members is not the number of items, no member is paired with an item and the table's
+      readings stand, with the note `model_members_not_aligned`.
+    - A field of one term: the separators of the list format around its member are dropped
+      ("flirt;", "; flirt"). Two members for one term are no member of the field.
+    - Three of the class docstrings that are sent to the model with the request are D4's:
+      `TermFieldResult` and `TermVariantResult` (descriptions in the schema; both state the list
+      rule) and `PreprocessingExtraction` (the description of the shared call's tool, which no
+      longer says "three-state").
+  - **The model's member against the table (C7, C22).** One function decides for one term,
+    `extractor._checked_term`, from the table's reading of the words and the model's member, in
+    this order:
+    - No member given: the table's reading, as under HEAD.
+    - `"-"`: where the table has no member for the words, the term stays as the table had it,
+      with no note. Where the table has one, the value is kept in the paper's words with no
+      member (status unrecognized) and the note `model_member_differs:-!=<the table's member>`.
+    - A string that is not one of the field's members is no reading: the table's reading stands,
+      with the note `model_member_not_listed`. A string that differs from exactly one listed
+      member only in case is read as that member. The member `none` is read only as written:
+      "None", "NONE" and every other case of it are no reading. Spaces around a member are
+      dropped. A token that a dated ruling sends elsewhere (`exact_overrides`: volterra) is read
+      as that ruling reads it.
+    - The table resolves the words to the member the model read: resolved, as under HEAD. To
+      another member: the value is kept in the paper's words with no member (status unrecognized)
+      and the note `model_member_differs:<model>!=<table>`.
+    - The table has no member for the words: the model's member stands, status `model_mapped`.
+      Three refusals, asked in this order, each of which leaves the term as the table had it,
+      with a note (C25):
+      - `model_member_blocked`: a block of the field (`TermRules.block`) keeps the member off
+        these words (C22, built as the design note recommends, not yet ruled);
+      - `model_member_on_family_term`: the words are a family term (status underspecified);
+      - `model_member_gated`: the table ties the member to a number (the intensity convention's
+        `phrase@VALUE` aliases), and that number is neither the sibling value nor in the words
+        themselves in digits ("10,000" and "10 000" are 10000, and "100 000" is neither 100 nor
+        0; a number written out in words is not read).
+    - Nothing else is refused. Where the words name members without resolving to one (an SPM
+      release inside a longer wording, the bare alias "SPM" beside other words, two tools between
+      which the table cannot choose), the model's member stands whatever it is, the three
+      refusals aside. C12 was ruled on that premise (C26). The second build refused every member
+      but the one the words name; its review showed `other` refused for "CAT12 (SPM12)" and
+      `dartel` for "DARTEL (SPM12)", and the refusal was taken out.
+    - Every note is kept, one per item: `ExtractionDiagnostic.member_notes` holds (the part of a
+      varied field or "", the item's words, the note). The note that a list's members do not
+      match its items is one for the whole value, and its words are empty. The diagnostic's
+      `failure_reason` is the field's first event, as under HEAD. A varied field returns one
+      diagnostic: its first part that was dropped or left unverified, as under HEAD, or, where it
+      has none, the first kept part that has a note. It carries the notes of every part that is
+      kept, each under the part's name as the record stores it (stripped). A note stands beside a
+      value that is kept. A value that is refused (its quote is missing or not found, or does not
+      support it) has that refusal as its diagnostic, with what the model wrote in `raw_member`
+      and no note; and a field that a later rule empties (a step stated as not performed) loses
+      its notes.
+    - The diagnostic `_process_field` returns keeps what the model wrote in `member`
+      (`raw_member`: the string, `""` where the slot was empty, `None` for an answer with no
+      slot); for a varied field it is what the part of the diagnostic's own event wrote. A
+      diagnostic a later rule writes (the detrend rule, the operation-word rule of the intensity
+      convention) carries `None`.
+    - What the model wrote in `member` for one term has one reading (`extractor.member_read`):
+      `"-"`, a member of the field, or no reading. The member check calls it (`_checked_term`,
+      for a single term and for each member of a list), and so does the detrend rule (under
+      Readers).
+  - **"A member returned with no term from the quote is refused" (C7; C23).** For an answer that
+    has the member slot, every term of the value is read on its own, and the value is refused
+    where one fails (`value_unsupported_by_quote`, the reason HEAD has for a value its quote does
+    not support). A list is refused whole when one of its terms fails. Under HEAD only a
+    tool-shaped value was checked against the quote, and a category was left to the checking pass
+    (the ruling of 2026-11-09, item 2).
+    - A term that has a member must come from one of its quotes
+      (`quote_support.term_from_quote`). Each quote is read on its own (a value may give up to
+      three).
+      - Its own words stand in one quote (`quote_support.words_stand_in`), read whole, in one of
+        two readings: as one run of the quote's tokens (HEAD's reading, with its tolerances), or
+        as one run of those tokens with two of the tokenizer's joins undone.
+        - The second reading is for two joins the tokenizer makes and a faithful copy does not: a
+          lone letter with a neighbour that holds a digit, on either side ("a 24-parameter model"
+          is the tokens "a24", "parameter", "model"; "SPM12 a priori" holds the token "spm12a")
+          and a word that a line break split at a hyphen ("rigid-", line break, "body" is the
+          token "rigidbody"). Both sides are cut again at those two joins
+          (`quote_support._unjoined_tokens`), and the pieces of the words must stand in the
+          pieces of the quote as one run, each piece whole (no word form is tolerated there).
+          Every letter is read as the tokens read it; the cuts are found by the tokenizer's own
+          two rules (`span_resolver._hyphenation_drop_indices`, `_measurement_ws_drop_indices`).
+        - A word that a line break split in the quote may be written either way in the words:
+          with its hyphen ("rigid-body") or put together again ("mixture" for "mix-", line break,
+          "ture"). Two words that no line break split are never put together. A line break in the
+          words themselves is read the same way: the word is two pieces there, and stands beside
+          a quote that splits it there or writes it as two words. Beside a quote that prints the
+          word whole, such words stand by the first reading only.
+        - One edge is checked in that reading: the run may not begin with the second half, or end
+          with the first half, of a word that a line break split. "BET" does not stand in
+          "opti-", line break, "BET". Such a break may stand inside the run. The join of a lone
+          letter to its neighbour is read across on purpose.
+        - The token reading keeps its own tolerances, as under HEAD: a half of a split word that
+          the tokens match by their rules stands ("SPM" in "SPM-", line break, "12").
+        - The words are read whole. The first five builds cut them at an "@": a faithful
+          "@SSwarper" was refused, and the third to the fifth kept "AFNI @ANATICOR" read as
+          `other` beside a sentence that names only AFNI.
+        - The first build had no second reading, and refused a faithful copy of a word that a
+          line break split ("rigid-body" beside "rigid-", line break, "body"). The second to the
+          sixth build read the quote a second time letter by letter, on the text repair's reading
+          of it, which is not the tokenizer's. Half a word was kept with a member: "BET" in
+          "opti-", line break, "BET" (the third build, which had no check of a split word); "BET"
+          before a combining mark and more letters (the third to the sixth); "BET" right after a
+          capital whose lower case is two characters (the sixth). And a faithful copy was
+          refused: "rigid-body" after a line break at a Unicode hyphen (the fourth and the fifth,
+          which found the line break by a pattern of their own); a copy beside a quote that
+          writes an accent decomposed and splits the word at a line break (the second to the
+          sixth). The seventh build cut the tokenizer's tokens, as D4 does, and asked for a split
+          word with its hyphen. Until the eighth build a copy that writes such a word whole was
+          refused where the first reading fails for another reason ("3-class Gaussian mixture
+          model" beside "a 3-class Gaussian mix-", line break, "ture model").
+      - Or, for a member the table resolved, where the value's own words stand in no quote (the
+        member's token, the table's wording, a paraphrase), one quote holds a name of the member:
+        its token or one of its aliases. Two conditions on that quote: no block of the field
+        keeps the member off it, and an alias the table ties to a number counts only where the
+        number is the sibling value or stands in that quote in digits.
+      - For `model_mapped` and for `other` only the words count, with the one exception of the
+        last bullet of this item. A bare "other" is no term where its member is `other`: the
+        token itself, which the table reads as `other` whatever the model wrote in `member`, and
+        the word with punctuation, an underscore or a capital ("other.", "(other)", "other_",
+        "Other") where the model read it as `other`. Such a form with another member from the
+        model is read like any words, and so is the word on a field that does not list `other`.
+    - A term whose member the member check took off because the model read otherwise (the note
+      `model_member_differs`) is read as the table read it: by the bullet above, with the table's
+      member. C7 keeps such a value.
+    - A term that never had a member is read as under HEAD. One that is not tool-shaped is not
+      checked. A tool-shaped one must stand in the quotes joined, as HEAD's check reads it (its
+      words as one run of tokens; a family term by a term of its family), or its own words must
+      stand in one quote by either reading of the first bullet.
+    - A block is read against a term, and against a quote only for a value that is not the
+      paper's words. Where the value's own words stand in the quote, no block reads the quote
+      (C27). The second build also read it against the quote of a value that copies the paper's
+      words; its review found right members taken off on chance matches ("ordinary least squares"
+      in the sentence took `6param` off "six motion parameters").
+    - An answer with no member slot is read as under HEAD, but for a wording that C12 stops from
+      resolving (the next bullet): a value the checking pass supplies
+      (`checker_promotion.promote`), a stored raw value of a record made before D4
+      (`rechecks.recheck_record`), a test double of the older shape passed to `_process_field`
+      directly.
+    - One reading keeps what HEAD accepted for a wording that C12 stops from resolving (C39): the
+      alias table gave the wording a member until C12, and nothing but C12 keeps the table from
+      that member now ("CONN toolbox (SPM)", "SPM 12 toolbox";
+      `coverage_fields.member_the_alone_rule_stops`). A name of that member in the quote (its
+      token or one of its aliases) supports such a term in two cases, through one function
+      (`quote_support.stopped_wording_named`), which reads the names as HEAD read the names of a
+      resolved term: by the tokens of the quotes joined.
+      - The term ends with no member, in an answer with the slot or without, and is tool-shaped
+        (one that is not tool-shaped is not checked, as under HEAD). D4 gives up the member of
+        such a wording and keeps its value.
+      - The term ends with that member from the model ("CONN toolbox (SPM)" read as `spm` beside
+        "... done in CONN, which runs on SPM").
+      - The names are read the same way in the two cases, which is HEAD's. The words themselves
+        are read as the words of any term: with the slot also in the second reading above, so a
+        copy that only that reading finds ("run in SPM 12" beside "run in-", line break, "SPM
+        12") is kept with the slot and refused without it. A stopped wording that is not
+        tool-shaped ("the spm toolbox") is checked only where it has a member (C7): with no
+        member it is kept unchecked, as under HEAD.
+      - With any other member from the model only the words count, and the value is refused whole
+        where they stand in no quote (the same answer read as `other`).
+      - A wording the table never resolved is read by its own words, as under HEAD: a second
+        member of the field named beside SPM ("FLIRT (SPM)" on the coregistration method), a
+        release inside a longer wording ("CAT12 (SPM12)").
+      - The first three builds read a stopped wording by its own words alone, and refused "CONN
+        toolbox (SPM)" beside a sentence that names only SPM, which HEAD kept. The fourth read by
+        the names a term with no member in whose wording a rule finds a member named: it kept
+        that answer where the model gave no member, and it kept "FLIRT (SPM)" and "CAT12 (SPM12)"
+        on the coregistration method, with no member, beside such a sentence. Where the model
+        gave the member (`spm_coreg` for "CONN toolbox (SPM)") the fourth still read the words
+        alone, and refused. The fifth read the names there as well, letter for letter, and by the
+        tokens where the model gave none.
+  - **Readers.**
+    - The report marks a `model_mapped` member: `member (paper: "words"; the model's reading)`.
+      The pseudo-code and the draft the checking pass reads do not carry the mark.
+    - The checking pass: a kept value whose member was not taken carries one sentence per note in
+      the reason slot of its draft line (`extractor.member_notes`,
+      `verifier.compact_draft(notes=...)`), for the notes differs, blocked, on-family-term and
+      gated. The line of a part of a varied field has its own sentences, after the reason "the
+      words for the part are not in the quote" where that applies. The two notes
+      `model_member_not_listed` and `model_members_not_aligned` give no sentence.
+    - The citation hop: for an extracted value the same sentences go into the draft its checking
+      pass reads. That draft prints a field that came back varied as "not reported", as under
+      HEAD, so the notes of its parts are not in it. The hop record keeps the notes of the asked
+      fields, parts included, in `member_notes` (field, part, words, note). The per-part values
+      the hop's addendum asks for in its own list (`variants`) have no member slot and are not
+      member-checked, as under HEAD.
+    - A re-check (`rechecks.recheck_record`) of a record made under D4 rebuilds the answer with
+      the member the model wrote and with its extra quotes. Until the twelfth build it left the
+      extra quotes out, and refused a value whose terms stand only in the second or third quote.
+      It reads the intensity convention with the record's intensity value or, where the record
+      holds none, with the model's intensity value, which the diagnostic of that field keeps and
+      the extraction read it with. An answer with no member slot is rebuilt from its first quote
+      alone and read with the record's value alone, as under HEAD. A value that comes back with a
+      note keeps the note as its diagnostic.
+    - The detrend rule (the highest order the sentence names; C29): where the answer carried a
+      reading of the term (`"-"` or a member of the field, as `member_read` reads what the model
+      wrote) and the member check left the term with no member, the rule gives it none. A
+      diagnostic `detrend_highest_order_withheld:<order>` records the order the rule would have
+      given. A term that has a member is raised as under HEAD, the model's member included: a
+      member the rule raises is recorded as resolved, with the rule's member, and a model's
+      member the rule leaves alone stays `model_mapped`. An answer with no member, or with a
+      string that is no member of the field, is treated as under HEAD.
+    - `scripts/reresolve_terms.py` leaves as stored, as before D4, a term stored as `other` and a
+      member that is the model's reading. Since D4 it and `scripts/term_audit.py` also read a
+      record's diagnostics (`term_audit.member_check`; C38). A term kept against the table (the
+      note `model_member_differs`) is left as stored where the stored item holds no member, the
+      value is the extraction's own and today's table reads a member for the item (a note names
+      its item by its words, and the same words may stand twice in a list), and so is a detrend
+      term from which the record says the rule was withheld (the extraction's own term, where it
+      holds no member): read again under a later table that resolves its words, it would be
+      raised by the rule the record says was withheld. A record that holds the rule's order in
+      such a term all the same is read again, and where today's table reads no member for its
+      words the rule is not applied: the term returns to no member. The audit shows a term kept
+      against the table in section 2 of its report with the flag `kept by the member check`, not
+      as stale and not among the unresolved wordings of its section 3. (The audit reads a kept
+      term of the intensity convention with the first of these under which today's table still
+      reads the member that its note says the table read: what the record holds, which is its
+      intensity value or, where it holds none, no number; the number that member's aliases are
+      tied to; no number. Where the table reads that member under none of them, as it may after
+      the table changes, the audit reads the term with what the record holds, and shows it as
+      kept only if the table reads a member for it there.) A detrend term from which only the
+      rule was withheld has no member and is listed in section 3. Section 5 lists the notes: one
+      row for a field, a wording, the member the note names for that item and the note, with the
+      papers that hold it. A list whose members do not match its items has no member per item,
+      and its row no wording: the row shows the whole string the model wrote for an extracted
+      value, and nothing for a part of a varied one. A held-out paper's notes and kept terms are
+      counted only.
+    - The audit's flags (`term_audit.flags`): a term whose member is the model's reading is
+      listed in section 2 with the flag `the model's member` where today's table has no member
+      for its words (C7: an alias candidate that came from a paper). Where today's table reads a
+      member for the words, the row stands under the table's member with the table's flags, and
+      says what the model read where the two differ. For the intensity convention the audit reads
+      the words with the record's intensity value or, where the record holds none, with the
+      number the stored member gives: on such a record "grand mean scaling to 10,000", stored as
+      the model's `fsl_grand_mean_10000`, is a row under the table's member (the table reads it
+      at 10000), and "scaled so that the mean was 10000" has the flag `the model's member` (the
+      table reads no member for it at 10000). A wording a rule resolves is "by rule" ("SPM 12" as
+      "SPM12"), and an alias that resolves only as the whole wording and is one in its frame
+      ("the SPM software") is not "partial".
+    - For a detrend term whose member is the model's reading, the audit asks the highest-order
+      rule about that member, as the extractor did. Until the ninth build it asked the rule about
+      the table's empty reading: a stored `none` beside a sentence that names two orders was
+      shown as `quadratic`, a member neither the extraction nor `reresolve_terms.py` gives.
+    - The two scripts read the 37 coverage fields that have members (35 under HEAD; the two of B2
+      are new) and, as under HEAD, four of the shared call's five. The fifth,
+      `temporal_standardization.method`, is read by neither (C43); a note on that field is listed
+      in the audit's section 5 all the same.
+    - `scripts/measure_checking_pass_retries.py` rebuilds the checking pass's draft from a stored
+      record without the notes of its diagnostics; its docstring says so.
+  - **The bare alias "SPM" (C12).**
+    - Rule field `TermRules.alone`: an alias that resolves its member only where the alias is the
+      whole wording ("SPM", "the SPM software"). Inside a longer wording the alias names the
+      member and does not resolve ("CONN toolbox (SPM)", "run in SPM").
+    - A longer alias of the same member resolves as before ("SPM coregister").
+    - A listed release may be written apart and is the release still. Its joint is any run of
+      whitespace (spaces, a tab, a line break) with at most one hyphen or underscore in it ("SPM
+      12", "SPM-8", "SPM - 12"). A number the list lacks, written apart ("SPM 3"), names the
+      member and no longer resolves.
+    - These rules bind the alias table: for a term that names an SPM member this way the table
+      returns no member. A member from the model that no block of the field refuses stands for
+      such a term, whatever it is: `other` for "CAT12 (SPM12)", `spm` for "CONN toolbox (SPM)",
+      `custom` for "SPM12 in MATLAB".
+    - The resolver reads the table and what stops it through one function
+      (`coverage_fields.table_reading`: a block, another member a rule names, the alone rule, in
+      that order), which the quote check reads too.
+  - **Method and warp of spatial normalization (B2, C2).**
+    - Call S asks two more fields, `normalization_method` and `normalization_warp`, of the kind
+      spatial_normalization. The kind has no `performed` field; its target space and resolution
+      stay in the shared call. `_assemble` builds the step through `_build`.
+    - Tables: the method's aliases are the tools' own names; "SPM" has the rules of every SPM
+      member; the warp has the members, the aliases and the block of the coregistration
+      transform.
+    - ANTs and its SyN transform (C42): "ANTs SyN" and "SyN" are aliases of `ants_syn` and
+      resolve as any alias does, where the wording names no other member. A block keeps the plain
+      alias "ANTs" off a wording that names SyN, in three readings: "SyN" in its own capitals
+      anywhere in the wording, also glued to other letters ("SyNQuick", "BSplineSyN",
+      "antsRegistrationSyN.sh"); the word in another case, as a word of its own ("syn"); the name
+      spelled out, its words joined by spaces, hyphens or underscores ("symmetric normalization",
+      "symmetric image normalisation", "symmetric-diffeomorphic"), and not as the end of another
+      word ("asymmetric normalization" names no SyN). No rule resolves such a wording: "ANTs
+      symmetric normalization" and "ANTs (SyN)" have no member from the table, and the model's
+      member stands for them, `ants` excepted (the block). The first build had the aliases alone:
+      it read "ANTs symmetric normalization" as `ants` and refused the model's `ants_syn` as
+      differing. The second resolved every wording that holds both names to `ants_syn`, negated
+      and two-tool wordings included ("FNIRT, not ANTs SyN", "DARTEL or ANTs SyN").
+    - `cobidas.PARTIAL_FIELDS` lists method and warp for the intersubject row (C2).
+    - B2's two other touch-points are left as they are: the KB backs neither field
+      (`kb_client.base_pipeline.SEVEN_DEMOTED_FIELDS`), and the comparison across acquisitions
+      (`field_diff._DIFF_FIELDS`) reads six fields of the shared call, which the two are not
+      among.
+    - The citation hop asks a cited paper for the two fields of an intersubject row the citing
+      paper does not report, and the row is no longer listed as outside the calls (C33).
+  - **Several scrub thresholds (C9).**
+    - The prompt line states one format: the numbers the text states for the criteria, in the
+      order the text gives them, separated by semicolons; a criterion with no number adds none.
+    - The reader drops empty pieces first. Several pieces that each give a number are the list. A
+      piece gives a number when it is one, or begins with one ("0.5 mm"); "FD 0.5", "nan" and
+      "inf" give none. One piece is read as one number was under HEAD. Where one of several
+      pieces gives no number, the whole value is read as under HEAD: by its leading number, and
+      refused when it has none ("-; 5").
+  - **The prompts.**
+    - Re-worded: EXTRACTION_PROMPT (and PER_ACQUISITION_EXTRACTION_PROMPT, which contains it),
+      TEMPORAL_VOLUME_PROMPT, SPATIAL_PROMPT, VERIFIER_PROMPT. The hop's two prompts are call T's
+      and call S's with the unchanged addendum constant. Every other prompt is byte-identical,
+      MOTION_METHOD_PROMPT among them.
+    - B3: datasets, cohorts or samples are parts, and the ruling's sentence on two datasets, word
+      for word (VARIANT_RULES; the checking pass's own list of parts). The first six builds added
+      a clause of their own after it; it is gone.
+    - B4: the twelve lines of calls T and S that ask for a step's tool (ica_method among them),
+      and the shared call's surface_registration, say that a pipeline or package named for the
+      whole analysis is not that field, unless the text says this step ran in it.
+    - B5, C7: the rule "Fields with members" in calls T and S and its counterpart at the top of
+      EXTRACTION_PROMPT; every field line lists the members of its field after "members:". The
+      shared call's examples and its lines on generic terms give a value and a member. The value
+      is "the whole phrase that names or describes it, with every word that bears on which member
+      it is". A list's items are each copied from the quote. A tool or method the list does not
+      name takes `other` where `other` is listed and `"-"` where it is not (C37).
+    - B7: the ruling's sentence in the shared rules of calls T and S (and so in the hop's two
+      prompts) and in the checking pass, as the ruling places it (C41). The shared call does not
+      carry it; the first three builds carried it there as well. The sentence differs from the
+      ruling's in the quotation marks and in how a status is written, and in nothing else: for
+      the ruling's "`<step>_performed` = yes" calls T and S say "`<step>_performed` is "yes"" and
+      the checking pass says "the step's performed is "yes"", and calls T and S put "missing" in
+      quotation marks. The first seven builds had also joined its last clause with "and" where
+      the ruling has a semicolon.
+    - B13: one rule in PREPROCESSING_RULES, which the shared call, calls T and S (and so the
+      hop's two) and the checking pass share: the ruling's sentence word for word, then two
+      written for D4 (where the supplement begins in the text; detail only the supplement states
+      is reported as usual). The first six builds had reworded the ruling's sentence. The mark in
+      the report that B13 also proposes is not built (C32).
+    - B8: a pipeline's defaults (calls T and S). The ruling's sentence under a label of its own
+      ("A pipeline's defaults:"), with double quotation marks, in the prompts' words for the
+      statuses ("deferred", "yes"), with the three fields of a deferral spelled out where the
+      ruling gives one, and "<toolbox>" in its example where the ruling names a toolbox. Nothing
+      else differs; the first seven builds also wrote "the preprocessing" for the ruling's
+      "preprocessing". A test builds B7's and B8's prompt sentences from the rulings' by these
+      changes.
+    - B9: on the coregistration transform and, worded like it (B2), on the normalization warp,
+      rigid is glossed as 6 degrees of freedom and affine as 12, and a stated count other than 6
+      or 12 is returned in the paper's words with member "-" (C31); target_space is the template.
+    - B10: the audit patch's text cleanups; its effort switch is left out.
+    - C9: `none` only when the text says so (three lines); the threshold format; the members
+      global_signal and fieldmap_less (method) on their lines. B1: 12param on its line.
+    - C10: smoothing_approach only where the text says which.
+    - Because every line lists the members of its field (B5, C7), four members that HEAD's lines
+      did not offer are named now: boundary_based (HEAD's line said "bbr", which is no member),
+      ssd, flirt_bbr and study_specific; and ants_syn stands on the new line of B2.
+    - Ten members that are new to a line carry a gloss. 12param's is B1's own ("the six and their
+      first derivatives"). Rigid and affine on the new line of the warp are glossed as on the
+      coregistration transform (B9). The other seven glosses were written for D4; no ruling gives
+      their wording (C40): global_signal ("a threshold on the global or average signal, in
+      standard deviations"), fieldmap_less on the method ("a correction that uses no field map"),
+      boundary_based ("boundary-based registration, BBR"), ssd ("sum of squared differences"),
+      study_specific ("a template built from the study's own subjects"), ants_syn ("ANTs with its
+      SyN transform") and flirt_bbr.
+    - The line of the coregistration method offers flirt_bbr where BBR is written right after
+      FLIRT in one of three ways: as one name, the two joined by nothing but spaces, hyphens,
+      underscores or dashes ("FLIRT-BBR"); joined by the word with ("FLIRT with BBR"); BBR alone
+      in round brackets ("FLIRT (BBR)"). It says that FLIRT named beside BBR in any other way is
+      flirt. The line is prose and the table a matcher. They agree on the plain forms: "FLIRT
+      BBR", "FLIRT-BBR", "FLIRT_BBR", "FLIRT with BBR" and "FLIRT (BBR)" are flirt_bbr in the
+      table, and "FLIRT using BBR", "BBR in FLIRT" and "FLIRT/BBR" are flirt. The gloss of the
+      first three builds offered the member where the two are written "as one name", with the
+      hyphenated name as its one example; the fourth's for FLIRT "named together with BBR"; the
+      fifth's named a hyphen and a space as the joints of the one name. A model that followed
+      them lost a member the table gives on a plain form ("FLIRT with BBR", "FLIRT using BBR" and
+      "FLIRT_BBR", in that order). The form with a space is described on the line and not quoted:
+      the stored records of four papers print that name (11 record files, none of a held-out
+      paper), and the build adds to the prompts no quoted phrase that a stored record holds, but
+      for one row name of the checklist (the gates).
+    - Written whole for D4, with no sentence of a ruling behind the wording (C40): the rule
+      "Fields with members" of calls T and S and the paragraph at the top of the shared call
+      (C7), with the lines on `member` in each prompt's description of the output (the member of
+      a field, of the entries of a varied field, and null elsewhere); the threshold format (C9);
+      the line on smoothing_approach (C10); the opening of the normalization section (B2); B4's
+      sentence on a method line; and one sentence of the checking pass (what a draft line shows
+      for a member and for a value with none, where the reason slot may say how the drafter read
+      the words).
+    - Smaller rewordings that came with these: the shared call's FIREWALL paragraph and its
+      examples speak of a value and a member ("A member is correct ONLY when the paper's own text
+      names or describes it"); "For the six targeted Layer-2 fields" lost its count, and the
+      sentence after it ("Use the canonical value when the paper's term maps to one ...") became
+      "A field with members takes value and member as said at the top."; the coregistration
+      method's line says "A cost function alone is NOT a tool"; the line of the distortion method
+      no longer says to write other as "other (the paper's own words for it)", since the value is
+      the words and the member is `other` (C7); the gloss of `after` on the slice-timing order
+      reads "slice timing relative to motion correction"; call S's opening sentence names the two
+      fields of intersubject registration (B2); and one dated heading of the checking pass lost
+      its date, as B10 removes the others.
+    - Calls T and S and the checking pass hold every phrase that HEAD's prompts hold in quotation
+      marks or backticks, but for the instruction on `other` just named and the checking pass's
+      template of a draft line, whose reason slot now reads "<why it is a gap, or a note on the
+      value>". The line of the pass type keeps its two example wordings ("high-pass",
+      "bandpass"); the first seven builds had dropped them with the word "canonical". The shared
+      call lost five quoted examples, each with B10: the audit patch rewrites the paragraph on
+      what is not a z-score of the signal without them.
+    - The normalization section of call S says that its target space and resolution are not asked
+      in that call, and that a field the text does not state is "missing", or "deferred" where
+      the text attributes it to a citation or a named pipeline.
+    - Re-pinned in `tests/test_prompt_pin.py`, each with its dated note, the superseded hash and
+      "Not yet drawn": EXTRACTION_PROMPT
+      `1981f3873077f8dd28ee49134ac5521dd95528cbe341d55ebe95b1a0c0440bfa`,
+      PER_ACQUISITION_EXTRACTION_PROMPT
+      `af4d89c4942a313188aa8704ed7d136c8263a71c5d09eb9eb04820575159ed7d`, TEMPORAL_VOLUME_PROMPT
+      `1911edb9b2b8c1f84b59e56e4ae1e2f7b0b501e14f45f999fc448ef02cc44fa0`, SPATIAL_PROMPT
+      `e2f1b7d864ad972f5d6f35378a599128c5958490c18ec9579b9696c791d51ce1`, VERIFIER_PROMPT
+      `7e8c457ff318ebb6a9d574fe1279c8624413d6f41af1c508a6f2eef338d2e09f`. The second copy of the
+      first two hashes in that file and its docstring are updated. The hash of
+      MOTION_METHOD_PROMPT did not move. The request schemas are not pinned (C30).
+  - **Limits, left as they are.**
+    - The quote test is lexical. A name of the member that is also a common word ("a" for the
+      anatomical CompCor, "before", "linear", "first"), a short token that begins a longer
+      identifier ("t" in "T1", "fsaverage" in "fsaverage5"), or the word "none" standing in the
+      quote for another reason, passes it. The checking pass reads the sentence.
+    - A value cut out of a blocked form keeps the member the table gives its words, as under
+      HEAD: "rigid" quoted from "a non-rigid transformation", "MNI152 2009c" from "MNI152 2009c
+      symmetric", "six motion parameters" from "six motion parameters and their derivatives". The
+      prompts ask for the whole phrase (C27).
+    - A value that is not the paper's words (the member's token) is refused where a block of its
+      member reads every quote that names the member, also where the sentence holds the block's
+      pattern for another reason.
+    - A value cut down to the bare alias ("SPM") from a sentence about a toolbox resolves as the
+      whole wording.
+    - With no member (a value the checking pass supplies, a re-check of an older record), a
+      wording that names SPM's tool only through the bare alias inside a longer wording no longer
+      resolves (C12). The alias "SPM12 segmentation" of the segmentation method resolves as
+      before, and the same words with the release written apart ("SPM 12 segmentation") do not;
+      HEAD resolved both.
+    - A term that names members without resolving takes any member from the model that none of
+      the three refusals stops: "SPM12 in MATLAB" read as `custom`, "FLIRT and bbregister" read
+      as `ants`. The report marks it as the model's reading.
+    - The plain `ants` from the model is refused for a wording that names SyN, also where the
+      wording rules SyN out ("ANTs affine, no SyN") or negates the spelled-out name with a prefix
+      written apart ("ANTs non-symmetric normalization", "ANTs non symmetric normalization"):
+      negation is not read (C14). The block reads its three forms and no other: for a variant
+      glued and written in other capitals ("SYNQUICK") and for another form of the spelled-out
+      name ("symmetrical normalization", "symmetrically normalized") the table gives `ants`.
+    - In an answer that has the member slot, a value that copies one half of a hyphenated
+      compound whose hyphen ends a line is refused where nothing else supports it: "affine" from
+      "affine-", line break, "based registration" (the tokens read the two halves as one word).
+      The whole phrase is kept ("affine-based registration"), and so is a half that a name of its
+      member supports: "rigid" from "rigid-", line break, "body", through the alias "rigid body".
+      Under HEAD a value that is not tool-shaped was not checked.
+    - A wording that C12 stops from resolving is supported by any name of the member the alias
+      gave it, as under HEAD: "CONN toolbox (SPM)" on the coregistration method is kept beside a
+      sentence that says only "coregistered", through the alias "coregister" of SPM's member.
+    - The coregistration method's line describes the forms of flirt_bbr in words, and the table
+      reads a wording by its matcher (the aliases "FLIRT BBR", "FLIRT with BBR" and "FLIRT
+      (BBR)", by the rules every alias is matched by). On the plain forms named under the prompts
+      the two agree. On any other wording that names FLIRT and BBR a model that follows the line
+      and the table may read differently, either way: an unusual dash between the two names, no
+      space or a space inside the brackets ("FLIRT(BBR)", "FLIRT ( BBR )"), other brackets, a
+      hyphen before the bracket or around "with", a plural. Where the table reads such a wording
+      as one of the two members, the readings then differ and the term is kept with no member.
+      Where it reads no member (the two names glued: "FLIRTBBR"), the model's member stands,
+      whichever it is.
+    - For a term whose note names a member the check refused (blocked, on a family term, gated),
+      the scripts read the words again with today's table. After a table change they give the
+      table's member, also where it is not the one the model read. (A detrend term from which the
+      rule was withheld is left as stored, as said under Readers.)
+    - The model's `none` for a detrend term the table leaves unresolved stands, and the
+      highest-order rule leaves `none` alone (C14): "linear and quadratic trends" read as `none`,
+      beside "Linear and quadratic trends were removed.", is recorded as `none`. HEAD gave that
+      value `quadratic` from the sentence.
+    - B7's sentence is the ruling's. Its example "the data were denoised" names none of call T's
+      three steps of that row, and beside B8 and the deferral rule it says "missing" for
+      parameters those rules call "deferred" (C41).
+    - A draft line of the checking pass shows the member recorded for the words and does not say
+      who chose it: the model, the alias table (an empty slot, a string that is no member,
+      members that do not match the items) or the detrend rule. A value with no member is shown
+      in quotation marks alone, whatever the model wrote in the slot; where a note says how the
+      drafter read it, the reason slot carries the note's sentence (four of the six notes have
+      one).
+    - The checking pass carries B7 and the shared call does not (as ruled). A generic term the
+      shared call keeps in the paper's words ("intensity normalized", member "-") may be judged
+      by B7's sentence there.
+    - A number after a semicolon is read as a threshold whatever it counts.
+    - A family term takes no member from the model, also where the rest of the wording names the
+      variant.
+    - The gate reads digits only, and the sibling value as the intensity value's own reader gives
+      it. Two numbers a space apart, the second of three digits, are read as one ("100 250 times"
+      is 100250).
+    - A list's items are the splitter's: a model that counts them otherwise loses its members for
+      that value.
+    - The scripts cannot know what the model wrote for a value that has no diagnostic: a term the
+      model agreed with the table on, or declined ("-") where the table had no member, is read
+      again with today's table (C38).
+    - `reresolve_terms.py` leaves a member that is the model's reading as stored, also under a
+      later table whose block would refuse that member for the words; the audit still lists it
+      with the flag `the model's member` (C38).
+    - A note names its item by its words. Where the same words stand twice in one list and one
+      copy was kept against the table, the scripts keep every copy that holds no member and that
+      today's table reads a member for. Under a later table that reads the bare words as a
+      member, a copy the model declined at extraction is left as stored with the kept one, and
+      the audit shows both as kept (C38).
+    - A member slot that holds only separators of the list format (";") is not an empty slot: the
+      table's reading stands, with the note `model_member_not_listed` on a field of one term and
+      `model_members_not_aligned` on a list.
+    - `temporal_standardization.method` resolves by its member tokens alone, as under HEAD (its
+      table of 2026-10-26 serves the quote check). The model now returns the paper's words for
+      it, so a member there is the model's reading for every wording but a token ("z-scored" read
+      as `voxel_temporal_zscore`), and the audit does not list those wordings (C43).
+    - A re-check does not apply the detrend rule (as under HEAD; C19) and writes no diagnostic
+      that the rule was withheld. For a detrend term a re-check restored, the scripts ask the
+      rule as for any term: `reresolve_terms.py` gives a term with no member and no note the
+      order its sentence names, also where the model wrote "-", and the audit shows a model's
+      member under the order the rule would raise it to, which the record does not hold.
+    - `reresolve_terms.py` and the audit read a term of the intensity convention that holds a
+      member with the record's intensity value and, where the record holds none, with the number
+      that member's aliases are tied to, as under HEAD. Where the table read the wording through
+      an alias tied to no number and reads no member for it at that number, each run of
+      `reresolve_terms.py` on a record that holds no intensity value turns the term from the
+      member to none or back, and the audit shows the term as stale (C44).
+    - A re-check of an answer with no member slot reads the intensity convention with the
+      intensity value the record holds when the convention's turn comes, as under HEAD. Where
+      both were refused for their quote the convention comes first and is read with no number: a
+      wording the table reads only with the number comes back with no member, and the re-check
+      then restores the number beside it (C44).
+    - The report and the pseudo-code say "not in AESPA's vocabulary" of a list item that the
+      member check kept with no member and that the table reads only with the next item's noun
+      ("white" in "white and gray matter", where the model wrote "-" for it). The audit shows the
+      item as kept (C44).
+    - The line of the slice-timing reference calls a reference time such as the middle of the TR
+      `specific_time`, as under HEAD, and the table reads the bare alias "middle" as `middle`
+      where the text writes the TR out ("the middle of the repetition time", "the middle of each
+      TR"). A model that follows the line loses the member there: the words with `specific_time`
+      are kept with no member, and the token as the value is refused, where HEAD recorded the
+      token (C44).
+    - On a field of one term an answer whose value is empty is recorded as a term with empty
+      words where its slot holds no member of the field, as under HEAD without the slot (run on
+      the coregistration method and the pass type), and a re-check gives an empty raw value back
+      the same way (C44).
+    - The hop's draft shows a varied field as not reported (as under HEAD).
+    - No extraction was run. What the re-worded prompts change in a model's answers is not
+      measured.
+  - **Gates, run on 2026-11-28, `ffdc07b` against the seventeenth build.** The baseline is a `git
+    archive` export of `ffdc07b`.
+    - The 15 prompts and the 12 request schemas: 8 prompts and 7 schemas are byte-identical.
+      Changed: the five re-pinned prompts and the hop's two composites; the schemas of the shared
+      call, of calls T and S and of the hop's two calls.
+    - `reresolve_terms.py` on six record sets: each of the 150 files it writes is byte-identical
+      under the two trees. C12 changes no stored term.
+    - Re-render of five record sets: 376 of 376 files identical.
+    - The checking pass's draft (`verifier.compact_draft`) for 148 stored records: identical.
+    - Every stored record through `parse_any_version` (1,031 files): 1,009 parse under both
+      trees, 5 fail under both and 17 hold no preprocessing block. The 1,009 migrated documents
+      are identical.
+    - The 18 scorers on arms S, B and C: each of the 54 reports identical. On corpus_full_v3, 17
+      of the 18 stop under both trees on a record file with no preprocessing block, and the one
+      that runs gives the same report.
+    - Every wording at hand: 258 of 23,384 and 464 of 441,216 resolve differently, each from an
+      SPM member to no member. Each meets a condition written apart from the code (the old tree
+      resolved it through the bare alias inside a longer wording), and every wording that meets
+      the condition changed. The control, the old tree against itself, reports the 258 as
+      unchanged.
+    - `term_audit.py` on the six sets: 4 lines are replaced by 29. The aliases checked go from
+      452 to 475, the two fields of spatial normalization join the list of fields with rules,
+      section 5 is new, and the held-out line has two more counts (both 0).
+    - The phrases the new prompts hold between quotation marks and no prompt of `ffdc07b` quotes
+      (16, two of them listed by hand), looked for in the 1,031 record files: one is found, the
+      checklist's row name "Intersubject registration", in one record file, in the checking
+      pass's own words (bakker_2012). The control, two words of B7's own example, is found in 4
+      files.
+    - Mutation: sixteen runs on a scratch copy of the tree (every build but the second), each
+      mutant's diff shown non-empty before its run. Six left survivors (5 of 91, 2 of 105, 2 of
+      125, 4 of 148, 2 of 152 and 1 of 190 mutants, on the first, the third to the sixth and the
+      twelfth build): eleven are killed since by new tests, the code four stood in was rewritten
+      or taken out, and one is left out as equivalent, with its reason beside the list and a
+      check of it on the six fields it concerns. The reviews ran mutants of their own: the
+      seventh to the fifteenth found eight, five, two, four, four, four, nine, one and three
+      alive that the list did not hold, each with an input that tells it from the code. Each is
+      killed since and stands in the list. The thirteenth review also named two more, in the
+      audit's flags, that no input was found to tell from the code. The runs on the seventh to
+      the eleventh and the thirteenth to the sixteenth build killed every mutant of their lists
+      (155, 163, 173, 178, 184, 207, 217, 219 and 226), and the run on the seventeenth build
+      killed 228 of 228. The pin test is left out of every run.
+    - Reviews: fifteen rounds of read-only agents, each finding re-checked by a second agent that
+      had to reproduce it: 32 of 58 findings confirmed, then 33 of 55, 38 of 50, 28 of 39, 21 of
+      30, 23 of 30, 13 of 19, 17 of 24, 14 of 21, 8 of 13, 7 of 9, 9 of 14, 8 of 14, 6 of 8 and
+      11 of 11. No round confirmed nothing. From the fourteenth round on, a finding says whether
+      HEAD does the same on the same input, in which case its verifier judges it older than D4,
+      and whether it is a gap in the tests: of the fourteenth's six, four are sentences of the
+      texts or of tests, one is a gap in the tests and one was judged older than D4; of the
+      fifteenth's eleven, one is a fault of D4, four are sentences of the texts or of tests,
+      three are gaps in the tests and three were judged older than D4. The last eight rounds also
+      read the decisions, the DEVLOG entry and every sentence about what an earlier build did,
+      each run on the sandbox of every build. Every confirmed finding is fixed or, where the fix
+      is the author's call, listed under C23 to C44. A sixteenth round, launched on the sixteenth
+      build, did not run: its eight readers stopped at the account's usage limit before any of
+      them reported. On the author's choice of 2026-11-28, one reader and one verifier then read
+      what the sixteenth build changed and the sentences edited since the fifteenth round. The
+      fix and the sentences held, and three low findings were confirmed: two gaps in the tests of
+      the fix, each shown by a mutant that the list now holds and kills, and one test comment.
+      The seventeenth build closes them in the test file and was not reviewed. A mapping of the
+      code D4 touches ran before the first build. The agents worked in code-only copies of the
+      trees. Their transcripts were read by script (260 agents, 9,891 tool calls, 668,281 lines
+      of output): no call runs git, none reaches the network, no output line begins with a
+      results, labels, ground-truth or held-out path, and no review agent names a path under the
+      repository but the two interpreters. The pattern for network tools flags one search string,
+      which holds no command. One mapping agent's search had an empty path list and read the
+      working tree instead (about 30 matching lines in three tracked files, none a record, a
+      label or a held-out file); it said so in its report, and every prompt since requires a path
+      on every search. Another mapping agent searched the installed instructor package under the
+      repository's virtual environment.
+    - Suites: extractor_mvp 2,690 passed (2 live skipped), root 375; pre-commit clean on both
+      passes. The code commit passes on its own in a scratch export of `ffdc07b` (2,688 and 372
+      passed; the tests that read untracked files skip there, as in CI).
 - **D5. Inference pass (B6):**
   - code and KB tables, tests;
   - the three groups D1 measured (B6), where ruled in;
