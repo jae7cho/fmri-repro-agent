@@ -6187,3 +6187,216 @@ Committed and pushed under the author's override of the working-hours hook
     (gitignored).
 
 Commits here: `f13b9ad`, then this entry.
+
+## 2026-11-28 — D4 of the prompt and schema design: the prompts, and the term with its member
+
+- **The author's go-ahead (2026-11-26):** "start D4", and later the same day "commit and push
+  when done".
+  - It is read as the go-ahead for the items already ruled: the prompt lines of B1 and B2,
+    B3 to B5, B7 to B10 and B13, C7, C8, C9, the prompt line of C10 and C12, with C2 for the
+    partial rule of the intersubject row. B6 is the inference pass (D5) and changes no prompt.
+  - C22 had no ruling. It was put to the author for D4 with a recommendation, and C7's member
+    check cannot be built without deciding it one way. It is built as recommended and put to
+    the author again (C25). C16 had no ruling either and is not built (C34).
+  - What the build leaves to the author is put as the decisions C23 to C44, each with the
+    facts and a recommendation: the choices the build had to make to build the ruled items,
+    what it, its mapping and its reviews found beside them, one part of a ruled item that is
+    not built (C32) and one earlier recommendation carried over (C34). What was found beside
+    the ruled items has no ruling and is not built.
+- **The author on the checks (2026-11-28).** The review rounds used up the account's weekly
+  usage limit in the night to 2026-11-27, and a sixteenth round stopped there before any of its
+  readers reported. When the limit came back the author asked: "what are all these checks? are
+  they necessary?" Asked how much more review to run before the commit, the author chose "One
+  narrow check": one reader and one verifier on what the sixteenth build changed, then the
+  commit with no further round.
+- **What D4 is** (built on 2026-11-26 and in the night to 2026-11-27; the last test cases, the
+  gates on the committed tree and the commits on 2026-11-28): prompt text, request schemas,
+  extractor code, three scripts and tests. No spec schema and no pinned scorer changed, no stored
+  record was rewritten, and the project code made no model call. Five prompt hashes are
+  re-pinned; the new vintage is not yet drawn.
+- `a0f445c` — the change (25 files).
+  - **The prompts that changed:** EXTRACTION_PROMPT, PER_ACQUISITION_EXTRACTION_PROMPT (which
+    contains it), TEMPORAL_VOLUME_PROMPT, SPATIAL_PROMPT and VERIFIER_PROMPT. The hop's two
+    prompts are call T's and call S's with the unchanged addendum. Every other prompt is
+    byte-identical, MOTION_METHOD_PROMPT among them.
+    - EXTRACTION_PROMPT: the five fields that have members return the paper's words and the
+      member (C7, B5), with "other" and "-" told apart; target_space is the template (B9) and
+      lists study_specific, as every line lists its field's members; surface_registration
+      says a pipeline is not its tool (B4); datasets,
+      cohorts and samples are parts (B3); the main text wins over a supplement's generated
+      description (B13); the audit patch's text cleanups (B10).
+    - TEMPORAL_VOLUME_PROMPT: every line of a field that has members lists them, and the rule
+      "Fields with members" asks for the paper's words and the member (C7, B5); B4 on five
+      lines; B7 and B8 in the shared rules; "none" only when the text says so, the threshold
+      format and the member global_signal (C9); 12param (B1); B3, B13, B10.
+    - SPATIAL_PROMPT: as call T, with B4 on seven lines; the method and the warp of spatial
+      normalization (B2); the count rule on the coregistration transform and the
+      normalization warp (B9); fieldmap_less on the distortion method (C9); flirt_bbr,
+      boundary_based and ssd on their lines; smoothing_approach only where the text says which
+      (C10).
+    - VERIFIER_PROMPT: the reason slot of a draft line may hold a note on the value, and a line
+      shows `member (paper: "words")` (C7); B3; B7 and B13 through CHECKING_RULES; B10.
+    - Re-pinned in `tests/test_prompt_pin.py`, each with a dated note and the superseded hash:
+      EXTRACTION_PROMPT `1981f3873077f8dd28ee49134ac5521dd95528cbe341d55ebe95b1a0c0440bfa`,
+      PER_ACQUISITION_EXTRACTION_PROMPT
+      `af4d89c4942a313188aa8704ed7d136c8263a71c5d09eb9eb04820575159ed7d`,
+      TEMPORAL_VOLUME_PROMPT
+      `1911edb9b2b8c1f84b59e56e4ae1e2f7b0b501e14f45f999fc448ef02cc44fa0`, SPATIAL_PROMPT
+      `e2f1b7d864ad972f5d6f35378a599128c5958490c18ec9579b9696c791d51ce1`, VERIFIER_PROMPT
+      `7e8c457ff318ebb6a9d574fe1279c8624413d6f41af1c508a6f2eef338d2e09f`.
+  - **The answer (C7).** A field that has members answers with `TermFieldResult`: `value` is the
+    paper's words and `member` the member the model reads them as, or "-" for none. An empty
+    member says nothing about the reading: the table's reading stands. A list gives one
+    member per item. Used for the 37 coverage fields of kind `term` or `term_list` and for
+    the five fields of the shared call that have members.
+  - **The model's member against the table** (`extractor._checked_term`).
+    - The table resolves the words to the same member: resolved, as before.
+    - To another member, or to a member where the model wrote "-": the value is kept in the
+      paper's words with no member, and a note says which two readings differ.
+    - The table has no member for the words: the model's member stands, with the status
+      `model_mapped`. Three refusals leave the term as the table had it, each with a note: a
+      block of the field keeps the member off the words (C22), the words are a family term,
+      the table ties the member to a number that is not there.
+    - A string that is not one of the field's members is no reading.
+    - The notes are kept on the record's diagnostics (`member_notes`), and the checking pass
+      reads one sentence for each of four of them in its draft.
+  - **"A member returned with no term from the quote is refused" (C7).** For an answer that has
+    the member slot, every term that has a member must come from one of its quotes: its own
+    words stand in the quote, or, for a member the table resolved, the quote holds a name of
+    the member. A value that fails is refused whole (`value_unsupported_by_quote`). Before D4
+    only a tool-shaped value was checked against its quote. An answer with no member slot is
+    read as before, but for a wording C12 stops from resolving: a value the checking pass
+    supplies, and a re-check of an older record.
+  - **C12.** The bare alias "SPM" resolves only as the whole wording (`TermRules.alone`).
+    "CONN toolbox (SPM)" keeps its words, and a member from the model stands for it. A listed
+    release may be written apart ("SPM 12", "SPM-8").
+  - **B2.** Call S asks the method and the warp of spatial normalization, with their tables.
+    `cobidas.PARTIAL_FIELDS` lists both for the intersubject row (C2), and the citation hop
+    asks a cited paper for them.
+  - **C9.** Several scrub thresholds are read from one stated format, numbers separated by
+    semicolons.
+  - **Readers.** The report marks a member that is the model's reading. `reresolve_terms.py`
+    and `term_audit.py` leave as stored two kinds of the extraction's own term that holds no
+    member: one the member check kept against the table, for as long as today's table reads a
+    member for its words, and a detrend term from which the highest-order rule was withheld.
+    The audit lists the notes in a section of its own. A re-check rebuilds an answer of D4
+    with its member and its extra quotes, and reads its intensity convention with the model's
+    intensity value where the record holds none.
+  - **Tests:** `tests/test_term_member_d4.py` (new, 104 tests) and ten older test
+    files.
+- `77bf082` — the design note: the go-ahead in section 0, the decisions C23 to C44, and
+  D4 as built in Part D. That entry says, item by item, where an earlier build of D4 did
+  otherwise and what its review found.
+- **Where the build differs from the plan.**
+  - C7's refusal is read as the later ruling beside item 2 of 2026-11-09, for the fields that
+    have members (C23).
+  - The model's member is refused in three cases C7 does not name (C25), and in no other
+    (C26).
+  - A block reads a term, and a quote only for a value whose own words stand in no quote
+    (C27).
+  - The quote of a wording that C12 alone stops from resolving is read as it was while the
+    alias resolved it (C39).
+  - A faithful copy that the quote's tokens join otherwise ("rigid-", line break, "body"; "a
+    24-parameter model") is found by a second reading: the tokenizer's own tokens, cut again
+    at its two joins. One half of a word that a line break split is no word there ("BET" in
+    "opti-", line break, "BET").
+  - "ANTs SyN" and "SyN" are aliases of `ants_syn`. A block keeps the plain alias "ANTs" off
+    a wording that names SyN in one of the three forms the block reads, and no rule resolves
+    such a wording (C42).
+  - B13's mark in the report, for a value quoted only from the supplement, is not built
+    (C32).
+  - B7 stands in the shared rules of calls T and S and in the checking pass, as ruled, and
+    not in the shared call (C41). B3's and B13's sentences are the rulings' word for word;
+    B7's and B8's differ from the rulings' in the words for the statuses and in what C40
+    lists.
+  - The line of the coregistration method offers `flirt_bbr` for the plain forms the alias
+    table reads as that member, and says that FLIRT beside BBR in any other way is `flirt`
+    (C40).
+- **Gates**, `ffdc07b` against the seventeenth build, the committed tree (the baseline is a `git
+  archive` export of `ffdc07b`), on stored records and on every wording at hand:
+  - The 15 prompts and the 12 request schemas: 8 prompts and 7 schemas are byte-identical.
+    Changed: the five re-pinned prompts and the hop's two composites; the schemas of the shared
+    call, of calls T and S and of the hop's two calls.
+  - `reresolve_terms.py` on six record sets: each of the 150 files it writes is byte-identical
+    under the two trees. C12 changes no stored term.
+  - Re-render of five record sets: 376 of 376 files identical.
+  - The checking pass's draft (`verifier.compact_draft`) for 148 stored records: identical.
+  - Every stored record through `parse_any_version` (1,031 files): 1,009 parse under both trees,
+    5 fail under both and 17 hold no preprocessing block. The 1,009 migrated documents are
+    identical.
+  - The 18 scorers on arms S, B and C: each of the 54 reports identical. On corpus_full_v3, 17 of
+    the 18 stop under both trees on a record file with no preprocessing block, and the one that
+    runs gives the same report.
+  - Every wording at hand: 258 of 23,384 and 464 of 441,216 resolve differently, each from an SPM
+    member to no member. Each meets a condition written apart from the code (the old tree
+    resolved it through the bare alias inside a longer wording), and every wording that meets the
+    condition changed. The control, the old tree against itself, reports the 258 as unchanged.
+  - `term_audit.py` on the six sets: 4 lines are replaced by 29. The aliases checked go from 452
+    to 475, the two fields of spatial normalization join the list of fields with rules, section 5
+    is new, and the held-out line has two more counts (both 0).
+  - The phrases the new prompts hold between quotation marks and no prompt of `ffdc07b` quotes
+    (16, two of them listed by hand), looked for in the 1,031 record files: one is found, the
+    checklist's row name "Intersubject registration", in one record file, in the checking pass's
+    own words (bakker_2012). The control, two words of B7's own example, is found in 4 files.
+- **Reviews and mutation.**
+  - Mutation: sixteen runs on a scratch copy of the tree (every build but the second), each
+    mutant's diff shown non-empty before its run. Six left survivors (5 of 91, 2 of 105, 2 of
+    125, 4 of 148, 2 of 152 and 1 of 190 mutants, on the first, the third to the sixth and the
+    twelfth build): eleven are killed since by new tests, the code four stood in was rewritten or
+    taken out, and one is left out as equivalent, with its reason beside the list and a check of
+    it on the six fields it concerns. The reviews ran mutants of their own: the seventh to the
+    fifteenth found eight, five, two, four, four, four, nine, one and three alive that the list
+    did not hold, each with an input that tells it from the code. Each is killed since and stands
+    in the list. The thirteenth review also named two more, in the audit's flags, that no input
+    was found to tell from the code. The runs on the seventh to the eleventh and the thirteenth
+    to the sixteenth build killed every mutant of their lists (155, 163, 173, 178, 184, 207, 217,
+    219 and 226), and the run on the seventeenth build killed 228 of 228. The pin test is left
+    out of every run.
+  - Reviews: fifteen rounds of read-only agents, each finding re-checked by a second agent that
+    had to reproduce it: 32 of 58 findings confirmed, then 33 of 55, 38 of 50, 28 of 39, 21 of
+    30, 23 of 30, 13 of 19, 17 of 24, 14 of 21, 8 of 13, 7 of 9, 9 of 14, 8 of 14, 6 of 8 and 11
+    of 11. No round confirmed nothing. From the fourteenth round on, a finding says whether HEAD
+    does the same on the same input, in which case its verifier judges it older than D4, and
+    whether it is a gap in the tests: of the fourteenth's six, four are sentences of the texts or
+    of tests, one is a gap in the tests and one was judged older than D4; of the fifteenth's
+    eleven, one is a fault of D4, four are sentences of the texts or of tests, three are gaps in
+    the tests and three were judged older than D4. The last eight rounds also read the decisions,
+    the DEVLOG entry and every sentence about what an earlier build did, each run on the sandbox
+    of every build. Every confirmed finding is fixed or, where the fix is the author's call,
+    listed under C23 to C44. A sixteenth round, launched on the sixteenth build, did not run: its
+    eight readers stopped at the account's usage limit before any of them reported. On the
+    author's choice of 2026-11-28, one reader and one verifier then read what the sixteenth build
+    changed and the sentences edited since the fifteenth round. The fix and the sentences held,
+    and three low findings were confirmed: two gaps in the tests of the fix, each shown by a
+    mutant that the list now holds and kills, and one test comment. The seventeenth build closes
+    them in the test file and was not reviewed. A mapping of the code D4 touches ran before the
+    first build. The agents worked in code-only copies of the trees. Their transcripts were read
+    by script (260 agents, 9,891 tool calls, 668,281 lines of output): no call runs git, none
+    reaches the network, no output line begins with a results, labels, ground-truth or held-out
+    path, and no review agent names a path under the repository but the two interpreters. The
+    pattern for network tools flags one search string, which holds no command. One mapping
+    agent's search had an empty path list and read the working tree instead (about 30 matching
+    lines in three tracked files, none a record, a label or a held-out file); it said so in its
+    report, and every prompt since requires a path on every search. Another mapping agent
+    searched the installed instructor package under the repository's virtual environment.
+- **Method and limits.**
+  - No extraction was run. What the re-worded prompts change in a model's answers is not
+    measured, and the gates above read stored records, which hold no member from a model.
+  - The quote test is lexical: a name of the member that is also a common word passes it.
+  - A value cut out of a blocked form keeps the member the table gives its words, as before
+    D4 ("rigid" quoted from "a non-rigid transformation").
+  - `reresolve_terms.py` reads again, with today's table, every term of the fields it reads but
+    those it leaves as stored: a stored `other` and a member that is the model's reading, as
+    before D4, and the two kinds named under Readers above. The scripts cannot put a term before
+    the member check again, and where the same words stand twice in one list they tell a kept
+    copy from one the model declined only by today's table (C38).
+  - The design note lists the other limits under D4.
+  - Gate scripts and outputs: `extractor_mvp/results/d4_gates_2026-11-26/` (gitignored). The
+    rendered reports, re-resolved copies and migrated documents the gates made are not kept
+    there, since they hold held-out text.
+- **Checks:** extractor_mvp 2,690 passed (2 live skipped), root 375; pre-commit clean on both
+  passes. The code commit passes on its own in a scratch export of `ffdc07b` (2,688 and 372
+  passed; the tests that read untracked files skip there, as in CI). Both suites were run again
+  on the committed tree before the push. CI on `77bf082`: both jobs passed.
+
+Commits here: `a0f445c`, `77bf082`, then this entry.
