@@ -9,8 +9,8 @@ been changed for this note, and no model call has been made.
 **Since then:** D1 and D1b (2026-11-24), D2b, D3 and D2c (2026-11-25) and D4 (2026-11-26 to
 2026-11-28) are done; Part D says what each found or built. D1 was read-only; D1b, D2b and D2c
 changed code, scripts and tests, and D3 the schema as well (0.8.0). D4 changed code, scripts and
-tests, and with them the prompts, the request schemas and five hash pins. No model call has been
-made.
+tests, and with them the prompts, the request schemas and five hash pins. Six of its decisions
+were ruled and built on 2026-11-28 (D4b). No model call has been made.
 
 The change is one vintage event. Every prompt it touches is re-pinned together, so the run after
 it measures one prompt set, not a sequence of them.
@@ -81,6 +81,18 @@ it measures one prompt set, not a sequence of them.
   it, its mapping and its reviews found beside them, one part of a ruled item that is not built
   (C32) and one earlier recommendation carried over (C34). What was found beside the ruled items
   has no ruling and is not built.
+
+**2026-11-28, by the author, after D4:**
+
+> "ok approve - please STOP complicating"
+
+- Said after six of the open decisions had been explained: C30, C36, C37, C40, C41 and C43. Read
+  as the ruling on those six, each as recommended. **D4b** is built (Part D).
+- Shown the full list of open decisions before that, the author asked: "did we go too far into
+  text matching again". No alias, block or matching rule is added before the run: C15 to C20,
+  C31 and the fourth and fifth items of C44 wait for what the run shows.
+- Nothing else is ruled. What D4 built under C23 to C29, C39 and C42 stands as built, and C32,
+  C33, C35, C38 and the first three items of C44 are proposed for D5.
 
 ## Part A: facts, read-only, at HEAD `0d9122c`
 
@@ -860,14 +872,15 @@ text repair does not map and the quote check's word reader).
   - Recommendation: a member the field's block refuses for the term is refused from the model
     too; the value keeps the paper's words and is flagged.
 
-### Put to the author after D4 (2026-11-28)
+### Put to the author after D4 (2026-11-28); C30, C36, C37, C40, C41 and C43 ruled the same day ("ok approve")
 
 Each fact below was run under HEAD `ffdc07b` and under the D4 working tree ("D4"), the last time
 on 2026-11-28; "both" means the two give the same result. The sentences and wordings are
 constructed, but for the three stored values C27 counts. C23 to C29, C37, C39, C40 and C42 are
 choices D4 had to make to build the ruled items. The others but C32 and C34 are what the build,
 its mapping and its reviews found beside the ruled items. No change that a recommendation asks
-for is built. C32 is a part of a ruled item (B13's mark in the report) that D4 does not build,
+for was built in D4; the six ruled on 2026-11-28 are built in D4b (Part D), and each of those
+decisions reads below as it was put. C32 is a part of a ruled item (B13's mark in the report) that D4 does not build,
 and C34 carries an earlier recommendation over (C16).
 
 - **C23. C7's refusal and the rule of 2026-11-09.** Item 2 of 2026-11-09 left every category to
@@ -2318,6 +2331,30 @@ and C34 carries an earlier recommendation over (C16).
     - Suites: extractor_mvp 2,690 passed (2 live skipped), root 375; pre-commit clean on both
       passes. The code commit passes on its own in a scratch export of `ffdc07b` (2,688 and 372
       passed; the tests that read untracked files skip there, as in CI).
+- **D4b. The six rulings of 2026-11-28. Built the same day** (prompt text, two scripts and
+  tests; no model call).
+  - C40: the prompt wording D4 wrote stands as written.
+  - C37: calls T and S carry the shared call's sentence, that "-" is also for a term that does
+    not say which member.
+  - C41: B7 holds "for the step the sentence names", and its parameters are missing "unless the
+    sentence attributes the step to a citation or a pipeline", in calls T and S and in the
+    checking pass. The per-acquisition prefix says that it holds over the rule on datasets
+    that are preprocessed differently.
+  - C36: the line of the warp says that for a registration in several stages the member is the
+    class of the last stage.
+  - C30: the request schema of each of the twelve response models is hash-pinned beside the
+    prompts (`tests/test_prompt_pin.py`).
+  - C43: `term_audit.py` and `reresolve_terms.py` read `temporal_standardization.method`, by its
+    member tokens.
+  - Four prompt hashes moved and are re-pinned, each with a dated note and the superseded
+    value: TEMPORAL_VOLUME_PROMPT, SPATIAL_PROMPT, VERIFIER_PROMPT and
+    PER_ACQUISITION_EXTRACTION_PROMPT. EXTRACTION_PROMPT, MOTION_METHOD_PROMPT and the twelve
+    request schemas are unchanged.
+  - Gates against the D4 tree as committed (`a0f445c`), on stored records: re-resolve, re-render,
+    the checking pass's draft, the migrated documents and the scorer reports are identical. The
+    audit report gains the stored wordings of the one field.
+  - Checks: both suites and the hooks. On the author's word of that day no review agents and no
+    mutation run were used for this step.
 - **D5. Inference pass (B6):**
   - code and KB tables, tests;
   - the three groups D1 measured (B6), where ruled in;
