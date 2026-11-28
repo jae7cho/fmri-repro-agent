@@ -431,6 +431,11 @@ def to_json(preprocessing: Preprocessing) -> str:
 #: a toolbox) is shown as before B11, in quotes and without the note: the claim would not be
 #: certain there. An inferred value is never marked, in the report or in the pseudo-code.
 NOT_IN_VOCABULARY = "not in AESPA's vocabulary"
+#: D4 (2026-11-26, the author's ruling C7): said in the report beside a member that the model read
+#: the paper's words as and no alias of the table confirmed (``model_mapped``). The draft the
+#: checking pass reads is rendered without a path and does not carry it, as it does not carry
+#: the note above.
+MODEL_READING = "the model's reading"
 
 
 def unmatched_terms(path: str, value: Any) -> list[str]:
@@ -457,9 +462,12 @@ def _fmt_specified_term(v: SpecifiedTerm, path: str | None = None) -> str:
     unresolved (0.5.0 records it rather than discarding it to a false-missing), with
     :data:`NOT_IN_VOCABULARY` beside it when ``path`` is given and the vocabulary of that field
     holds no member for the words (B11). Without a path nothing is marked: the draft the checking
-    pass reads is rendered that way, and is unchanged by B11."""
+    pass reads is rendered that way, and is unchanged by B11. With a path, a member that is the
+    model's reading of the words (``model_mapped``, D4) says so (:data:`MODEL_READING`)."""
     if v.resolved is not None:
         if v.verbatim and str(v.verbatim) != str(v.resolved):
+            if path is not None and v.resolution == "model_mapped":
+                return f'{v.resolved} (paper: "{v.verbatim}"; {MODEL_READING})'
             return f'{v.resolved} (paper: "{v.verbatim}")'
         return str(v.resolved)
     if not v.verbatim:

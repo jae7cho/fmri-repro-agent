@@ -128,14 +128,15 @@ _UNTARGETED_REASON = "not_targeted_by_mvp"
 #: How a kind counts as stated differs by row (:data:`_PARTIAL_TRIGGER`):
 #:
 #: * ``intersubject_registration`` ("over extracted fields"): the kind states one of these fields
-#:   (target_space and resolution_mm; surface_registration and target_surface).
+#:   (target_space, resolution_mm and, since call S asks them (D4, 2026-11-26, the author's ruling
+#:   C2), method and warp; surface_registration and target_surface).
 #: * ``slice_time_correction`` ("reference + interpolation", COBIDAS's two parameters): the step is
 #:   stated (any of its fields reported), and not stated as not performed.
 #: * ``coregistration`` ("transform + cost_function", COBIDAS's ask: degrees of freedom and cost
 #:   function): the step is stated, as for slice time correction.
 PARTIAL_FIELDS: dict[str, dict[str, tuple[str, ...]]] = {
     "intersubject_registration": {
-        "spatial_normalization": ("target_space", "resolution_mm"),
+        "spatial_normalization": ("target_space", "resolution_mm", "method", "warp"),
         "surface_projection": ("surface_registration", "target_surface"),
     },
     "slice_time_correction": {"slice_time_correction": ("reference", "interpolation")},

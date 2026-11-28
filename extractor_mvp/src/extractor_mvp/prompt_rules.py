@@ -7,6 +7,10 @@ from __future__ import annotations
 #: preprocessing is preprocessing for that part; "not applied to one part" is a value), in the
 #: author's words, which name ALFF, fALFF, ReHo and functional connectivity. Shared with the checking
 #: pass through CHECKING_RULES.
+#: 2026-11-26 (DESIGN_prompt_schema_2026-11 D4): one more rule, the last. B13 (the author's
+#: ruling C8): where the main text and a supplement's generated pipeline description disagree,
+#: the main text is reported. The first sentence is B13's own; the two after it were written
+#: for D4 (where the supplement begins in the text; detail only the supplement states).
 PREPROCESSING_RULES = """\
 Rules for every field:
 - Volumes "co-registered" or "registered" to correct for head motion (to a volume of the same run)
@@ -26,13 +30,34 @@ Rules for every field:
   type or dataset in the paper's words.
 - A statement that a step was not applied to one part of the data is a value for that part: the
   step's performed is "no" for that part.
+- When the main text and a supplement's automatically generated pipeline description disagree
+  about a step, report what the main text states, and quote the main text. The supplement is the
+  text after a line that begins "[Supplementary material". Detail that only the supplement states
+  is reported as usual.
 
 """
 
-#: The same rules, as the checking pass applies them to the draft.
-CHECKING_RULES = (
-    "Judge every line by these rules, which the draft was extracted under:\n"
-    + PREPROCESSING_RULES.split("\n", 1)[1]
+#: 2026-11-26 (D4, B7): a step named as done without detail is performed. B7 places the sentence
+#: in the shared rules of calls T and S (coverage_extractor._SHARED_RULES, in their own wording)
+#: and in the checking pass. It is not in PREPROCESSING_RULES: the shared call has no
+#: ``performed`` field, and for its own fields it asks for a generic term in the paper's words
+#: ("intensity normalized"), which this sentence would make "missing" (the review of D4's third
+#: build, where the sentence stood in PREPROCESSING_RULES). Neither example sentence is a paper's.
+STEP_NAMED_RULE = """\
+- A sentence that names a step as done, without any detail ("the data were denoised", "images were
+  coregistered"), states that the step was performed: the step's performed is "yes" with that
+  sentence; its parameters are missing.
+"""
+
+_SUPPLEMENT_RULE = "- When the main text and a supplement's automatically generated pipeline"
+assert PREPROCESSING_RULES.count(_SUPPLEMENT_RULE) == 1
+
+#: The same rules, as the checking pass applies them to the draft, with B7's sentence before the
+#: last of them.
+CHECKING_RULES = "Judge every line by these rules, which the draft was extracted under:\n" + (
+    PREPROCESSING_RULES.split("\n", 1)[1].replace(
+        _SUPPLEMENT_RULE, STEP_NAMED_RULE + _SUPPLEMENT_RULE
+    )
 )
 
 
@@ -45,22 +70,30 @@ CHECKING_RULES = (
 #: null "varied across compared models" entry only when the variation is stated without description.
 #: 2026-11-11 (pre-rerun item 3): what a part is, and that a value is never one (ciric_2017's Stage 2b
 #: record gave temporal_filtering.applied_to's value "all regressors" as a part).
+#: 2026-11-26 (DESIGN_prompt_schema_2026-11 D4, B3): datasets, cohorts and samples join the list
+#: of parts, and one bullet is B3's own sentence on a paper that preprocesses two or more
+#: datasets differently. Until the review of D4's sixth build a clause written for D4 stood
+#: after it; it is gone, since no ruling gave it and it stood beside the per-acquisition
+#: prefix, which sends a value of another dataset to "missing".
 VARIANT_RULES = """\
 ## Values that differ by what they apply to
 When the text gives different values for a field for different parts of its data -- different
-derived measures, analyses or parts of the paper, data types, scanners or sites, or named
-preprocessing variants -- the field is "varied": return each value in variants, with applies_to = the paper's own words for the part it
+derived measures, analyses or parts of the paper, data types, datasets, cohorts or samples,
+scanners or sites, or named preprocessing variants -- the field is "varied": return each value in variants, with applies_to = the paper's own words for the part it
 applies to, verbatim_quote = the sentence that states the value, and applies_to_quote = the
 sentence that ties the value to the part when that is not the value's own sentence.
 - A part names a subset of the paper's data or analyses (a measure, a data type, a dataset, a named
   variant). A value is never a part: "all regressors", "6 mm" or "band-pass" is a value, not
   something a value applies to.
 - Never choose one value. Never write "all" for a value the text ties to a part of its data.
+- A paper that preprocesses two or more datasets differently gives each dataset its own value for
+  every field where they differ, even when one dataset's preprocessing is cited rather than
+  stated.
 - A step stated as not performed for one part and performed for another is a varied
   `<step>_performed` ("no" for that part, "yes" for the other).
 - Use the IDENTICAL phrase for the same part across fields: copy one applies_to once, then reuse it
   word for word in every field where that part has its own value.
-- A value that holds for all of the data stays "extracted", as before.
+- A value that holds for all of the data is "extracted".
 - When the paper compares several preprocessing or denoising models applied to the same data and
   describes each one, return one variant per model, applies_to = the model's name in the paper.
   Only when the text states that a field varies across the compared models WITHOUT describing them,

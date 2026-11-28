@@ -1107,10 +1107,21 @@ def _draft(
     fields: dict[str, Any],
     software: list[Any],
     tools: dict[str, list[dict[str, Any]]] | None = None,
+    notes: dict[str, str] | None = None,
 ) -> str:
-    """The scoped draft, one line per asked field, in the checking pass's line format."""
+    """The scoped draft, one line per asked field, in the checking pass's line format.
+
+    ``notes`` (D4, 2026-11-26): field path to the note of an extracted value whose member was
+    not taken (extractor.member_notes), printed in the line's reason slot as the citing paper's
+    draft prints it (verifier.compact_draft). The hop's two calls answer with a member too, and
+    until the review of D4 their notes reached neither the checking pass nor the record.
+
+    An EXTRACTED value only. This draft prints a field that came back varied as "not reported",
+    as it did before D4, so the notes of its parts are not in it; the hop record keeps them
+    (``member_notes``)."""
     from extractor_mvp.verifier import _fmt
 
+    notes = notes or {}
     lines = []
     for dotted, pf in fields.items():
         ext = pf.extraction
@@ -1122,6 +1133,8 @@ def _draft(
         else:
             state, value, quote = "not reported", "-", ""
         reason = getattr(pf.inference, "reason", "") or ""
+        if not reason and state == "extracted":
+            reason = notes.get(dotted, "")
         lines.append(
             f'{dotted} | {state} | {value} | quote: "{" ".join(quote.split())}" | reason: {reason}'
         )
@@ -1162,6 +1175,7 @@ def run_hop(
     deferring sentences, the targets are read through the TEI's ref targets (:func:`resolve_targets`);
     each record says which way in ``ref_resolution`` and, in ``ref_resolution_detail``, how the
     sentence was found or why the marker text was used."""
+    from extractor_mvp.extractor import member_notes
     from extractor_mvp.methods_finder import find_methods_section
     from extractor_mvp.pdf_loader import load_pdf_text
     from extractor_mvp.verifier import run_verifier
@@ -1191,6 +1205,7 @@ def run_hop(
             "tools": {},
             "releases_described": [],
             "cited_deferrals": [],
+            "member_notes": [],
             "verifier": None,
         }
         out.append(rec)
@@ -1323,13 +1338,27 @@ def run_hop(
             {"field": d.field, "ref": d.ref_string, "target_kind": d.target_kind}
             for d in processed.deferrals
         ]
+        # D4 (2026-11-26): the notes the member check left on the asked fields that are kept,
+        # one entry per item: on the record, and in the draft the checking pass reads
+        rec["member_notes"] = [
+            {"field": field, "part": part, "words": words, "note": note}
+            for d in processed.diagnostics
+            for field in [str(d.field).split("[", 1)[0]]
+            if field in asked
+            for part, words, note in d.member_notes
+        ]
         meter.label = "checking pass"
         rec["verifier"] = run_verifier(
             ParsedPaper(text=text, source=str(path), parser="pypdf"),
             None,
             model,
             client=client,
-            draft=_draft(fields, (rec.get("software_scan") or {}).get("tools") or [], rec["tools"]),
+            draft=_draft(
+                fields,
+                (rec.get("software_scan") or {}).get("tools") or [],
+                rec["tools"],
+                member_notes(processed.diagnostics),
+            ),
         )
         rec["releases_described"] = described_releases(
             json_safe(methods.text), model, client=client, meter=meter

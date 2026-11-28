@@ -50,12 +50,14 @@ from fmri_repro.spec.preprocessing import (
     SmoothingKernelType,
     SmoothingMethod,
     SmoothingSpace,
+    SpatialNormalizationMethod,
     SpecifiedTerm,
     TemporalFilteringRelativeToRegression,
     TemporalFilterType,
     TemporalPassType,
     TissueClass,
     TissueRegressor,
+    WarpType,
 )
 
 from extractor_mvp.synonym_resolver import (
@@ -69,11 +71,15 @@ from extractor_mvp.synonym_resolver import (
     resolve_to_literal,
 )
 
-#: ``number_list`` (schema 0.8.0, 2026-11-25): the scrub thresholds, a list. One number is read
+#: ``number_list`` (schema 0.8.0, 2026-11-25): the scrub thresholds, a list. Since D4
+#: (2026-11-26, C9) the prompt line states one format for several numbers, and each is read
 #: into it (extractor._process_field).
 ValueKind = Literal["term", "term_list", "number", "number_list", "int", "bool", "text", "band"]
 
-#: The thirteen kinds of the eleven uncovered rows (cobidas.COBIDAS_D3_ROWS), by call.
+#: The thirteen kinds of the eleven uncovered rows (cobidas.COBIDAS_D3_ROWS), by call. D4
+#: (2026-11-26, B2): call S also asks two fields of a fourteenth kind, spatial_normalization (the
+#: method and the warp); the kind's other fields stay in the shared call, and it has no
+#: ``performed`` field.
 CALL_T_KINDS: tuple[str, ...] = (
     "nonsteadystate_removal",
     "slice_time_correction",
@@ -89,6 +95,7 @@ CALL_S_KINDS: tuple[str, ...] = (
     "brain_extraction",
     "segmentation",
     "coregistration",
+    "spatial_normalization",
     "distortion_correction",
     "intensity_correction",
     "spatial_smoothing",
@@ -271,12 +278,26 @@ class TermRules:
       term names two), a quote that holds the pattern holds the member (the token trace), and the
       report does not say the term is outside the vocabulary. The member itself still needs an
       alias or a ``require_all`` rule to be resolved.
+    - ``alone`` (D4, 2026-11-26, the author's ruling C12): aliases of a member that resolve it
+      only where the alias is the whole wording ("SPM", "the SPM software"). Inside a longer
+      wording such an alias is still an alias for everything else: the alias table may not
+      return another member for the term, a quote that holds it holds the member, and the
+      report does not say the term is outside the vocabulary. It does not resolve the term
+      there (:func:`alias_alone_refused`).
+
+    A member the MODEL returns for a term (D4, C7) is read against two of these: ``block``
+    (C22), and ``exact_overrides`` (a token a dated ruling sends elsewhere is read as that
+    ruling reads it). ``named_by`` and ``alone`` say what the alias table may return. For a
+    term they leave unresolved the model's member stands, whatever it is: ``other`` for "CAT12
+    (SPM12)", and ``custom`` for "SPM12 in MATLAB" (extractor._checked_term; C12 was ruled on
+    that premise).
     """
 
     require_all: dict[str, tuple[str, ...]] = dataclasses.field(default_factory=dict)
     block: dict[str, tuple[str, ...]] = dataclasses.field(default_factory=dict)
     exact_overrides: dict[str, str] = dataclasses.field(default_factory=dict)
     named_by: dict[str, tuple[str, ...]] = dataclasses.field(default_factory=dict)
+    alone: dict[str, tuple[str, ...]] = dataclasses.field(default_factory=dict)
 
 
 #: Keyed on the dotted path. Motion expansion (the audit of 2026-11-24 found ten stored wordings
@@ -317,8 +338,8 @@ class TermRules:
 #:   stopped such a release from resolving through "SPM"; the stored quotes print SPM99 and SPM99b
 #:   (maheu_2011, dimitrova_2002), SPM5 (shen_2013), SPM8 (gordon_2014, greene_2022), SPM12
 #:   (agtzidis_2020 and others) and SPM12b (silchenko_2023). A release written apart ("SPM 12",
-#:   "SPM-8") holds "SPM" as a word of its own and resolves through that alias, as it always has.
-#:   Two rules:
+#:   "SPM-8") holds "SPM" as a word of its own and, until D4, resolved through that alias (see
+#:   the D4 paragraph below). Two rules:
 #:   - a listed release that is the whole wording is that member ("SPM12", "the SPM99b
 #:     software"). The list is closed: 99, 2, 5, 8, 12 and 25, each with or without the "b" of a
 #:     beta;
@@ -327,11 +348,25 @@ class TermRules:
 #:     toolbox (SPM12)", "DPARSF (SPM8)" or "CAT12 (SPM12)" would become SPM's own tool for the
 #:     step, which a toolbox that runs on SPM is not (C3); a list of such toolboxes to block
 #:     cannot be closed (the review of this change found six names the first list missed). Naming
-#:     keeps another member from taking the term ("SPM12 in MATLAB" is not custom), lets the token
-#:     trace find the release in a quote, and keeps the report from calling the term outside the
-#:     vocabulary.
-#:   The bare alias "SPM" is as it was: "CONN toolbox (SPM)" still resolves to the SPM member, and
-#:   whether it should is put to the author.
+#:     keeps the alias table from giving the term another member ("SPM12 in MATLAB" is not
+#:     custom), lets the token trace find the release in a quote, and keeps the report from
+#:     calling the term outside the vocabulary.
+#:   D4 (2026-11-26, the author's ruling C12): the bare alias "SPM" takes the same two rules. It
+#:   resolves where it is the whole wording ("SPM", "the SPM software") and only names the member
+#:   inside a longer one: "CONN toolbox (SPM)" and "run in SPM" keep their words. A longer alias
+#:   of the member resolves as before ("SPM coregister"). With it a listed release may be
+#:   written apart: before, the bare alias resolved that wording. The joint of a release is any
+#:   run of whitespace (spaces, a tab, a line break) with at most one hyphen or underscore in it
+#:   ("SPM 12", "SPM-8", "SPM - 12", "SPM  12" with the two spaces of a text layer). A number
+#:   the list lacks, written apart ("SPM 3"), names the member and no longer resolves.
+#:   These rules bind the alias table. A member the model returns for a term they leave
+#:   unresolved (D4, C7) stands, whatever it is, the three refusals of the member check aside (a
+#:   block of the field, a family term, a number the member is tied to: extractor._checked_term).
+#:   C12's recommendation rests on it ("a term the table does not resolve keeps the model's
+#:   member"). So "SPM12 in MATLAB" read by the model
+#:   as custom is recorded as custom, marked as the model's reading. The second build of D4
+#:   refused a member other than the SPM one for such a term; that took ``other`` off "CAT12
+#:   (SPM12)" and ``dartel`` off "DARTEL (SPM12)" (the review of that build).
 _FIELDMAP_FREE = r"field[\s_-]*map[\s_-]*(?:less|free)"
 #: D2c (2026-11-25, the author's ruling C13): the eight wrong-member matches of the D1 sweep that
 #: D2b did not take. Each is a block, as above: the member is kept out and the paper's words stay.
@@ -471,15 +506,42 @@ _FIELDMAP_LESS_ITEM = (
     r"|correction|approach|method))?+"
     rf"{_WORDING_CLOSES}"
 )
-_SPM_RELEASE = r"(?<![a-z0-9])spm(?:99|2|5|8|12|25)b?(?![a-z0-9])"
+_SPM_JOINT = r"\s*[_-]?\s*"
+_SPM_RELEASE = rf"(?<![a-z0-9])spm{_SPM_JOINT}(?:99|2|5|8|12|25)b?(?![a-z0-9])"
 _SPM_RELEASE_ALONE = rf"\A\W*(?:the\s+)?{_SPM_RELEASE}(?:\s+(?:software|package))?\W*\Z"
-_SPM_NUMBERED = r"(?<![a-z0-9])spm\d{1,2}[a-z]?(?![a-z0-9])"
+_SPM_NUMBERED = rf"(?<![a-z0-9])spm{_SPM_JOINT}\d{{1,2}}[a-z]?(?![a-z0-9])"
+
+
+#: D4 (2026-11-26): ANTs's SyN transform named in a wording. Three readings, each of which the
+#: reviews of D4 asked for:
+#: - "SyN" in its own capitals, anywhere in the wording, also glued to other letters as ANTs
+#:   writes its variants and scripts ("SyNQuick", "BSplineSyN", "antsRegistrationSyN.sh"). Case
+#:   is read here, so that "synthetic" and "SynthStrip" are none;
+#: - the word in any other case, as a word of its own ("SYN", "syn");
+#: - the name spelled out, its words joined by spaces, hyphens or underscores ("symmetric
+#:   normalization", "symmetric image normalisation", "symmetric-diffeomorphic"), and not as
+#:   the end of another word ("asymmetric normalization" names no SyN).
+_NAMES_SYN = (
+    r"(?-i:SyN)"
+    r"|(?<![a-z0-9])syn(?![a-z0-9])"
+    r"|(?<![a-z])symmetric[\s_-]+(?:image[\s_-]+)?normali[sz]ation"
+    r"|(?<![a-z])symmetric[\s_-]+diffeomorphic"
+)
 
 
 def _spm_member(member: str) -> TermRules:
     return TermRules(
-        require_all={member: (_SPM_RELEASE_ALONE,)}, named_by={member: (_SPM_NUMBERED,)}
+        require_all={member: (_SPM_RELEASE_ALONE,)},
+        named_by={member: (_SPM_NUMBERED,)},
+        alone={member: ("SPM",)},
     )
+
+
+def _alone_frame(alias: str) -> str:
+    """The alias as a whole wording: an article before it, "software" or "package" after it,
+    brackets, quotes and a full stop around it. The frame of an SPM release
+    (``_SPM_RELEASE_ALONE``)."""
+    return rf"\A\W*(?:the\s+)?{re.escape(alias)}(?:\s+(?:software|package))?\W*\Z"
 
 
 TERM_RULES: dict[str, TermRules] = {
@@ -529,6 +591,21 @@ TERM_RULES: dict[str, TermRules] = {
         block={"after": (_AFTER_SLICE_TIMING,), "before": (_BEFORE_SLICE_TIMING,)}
     ),
     "coregistration.transform": TermRules(block={"rigid": (_NON_RIGID,)}),
+    # D4 (B2): the two fields of spatial normalization that call S asks. The warp has the block
+    # of the coregistration transform, whose table it shares. The method: the plain alias "ANTs"
+    # may not take a wording that names ANTs's SyN transform, which is the member ants_syn. In
+    # the first build it did ("ANTs symmetric normalization" was ants), and the model's ants_syn
+    # was refused as differing from the table. A second build resolved every wording that holds
+    # both names to ants_syn by a rule; its review found the rule too wide ("ANTs affine, no
+    # SyN", "FNIRT, not ANTs SyN", "SPM12 and ANTs SyN" all became ants_syn) and too narrow
+    # ("ANTs SyNQuick"). Now a block keeps ants off such a wording and no rule resolves it.
+    # The aliases "ANTs SyN" and "SyN" resolve to ants_syn as any alias does, where the wording
+    # names no other member; every other form has no member from the table, and the model's
+    # member stands for it (ants excepted, by the block).
+    "spatial_normalization.method": dataclasses.replace(
+        _spm_member("spm_normalise"), block={"ants": (_NAMES_SYN,)}
+    ),
+    "spatial_normalization.warp": TermRules(block={"rigid": (_NON_RIGID,)}),
     "temporal_filtering.filter_type": TermRules(block={"ideal_fft": (_FOURIER_BASIS,)}),
     "intensity_correction.method": TermRules(block={"fast_bias": (_N3,)}),
     # the three fields of the shared call (resolve_shared)
@@ -753,14 +830,30 @@ COREG_METHOD: dict[str, list[str]] = {
 COREG_COST: dict[str, list[str]] = {
     "correlation_ratio": ["correlation ratio"],
     "mutual_information": ["mutual information", "normalized mutual information"],
-    # item 4 (2026-10-28): the prompt's canonical token is "bbr"; the spec member stays
-    # boundary_based (no schema change).
+    # item 4 (2026-10-28): the prompt's canonical token was "bbr" until D4 (2026-11-26), whose
+    # line lists the member, boundary_based; the alias stays.
     "boundary_based": ["bbr", "boundary-based", "boundary based", "boundary-based registration"],
     "ssd": ["sum of squared differences", "least squares", "SSD"],
     # schema 0.8.0 (C9, 2026-11-25): the prompt line has offered "other" all along. Until the
     # member existed, D2b kept "other (phrase)" unresolved here so that no alias inside the phrase
     # could claim a member; now it is the member, with the phrase as the paper's words.
     "other": [],
+}
+#: D4 (2026-11-26, DESIGN_prompt_schema_2026-11 B2): the TOOL that registered the data to a
+#: template (inter-subject registration), and the class of its transform. Each alias of the
+#: method is the tool's own name. "SPM" has the rules of every SPM member (C12: it resolves as
+#: the whole wording); DARTEL is its own member, so "DARTEL (SPM12)" names two and keeps its
+#: words. The warp has the members of the coregistration transform and reads the same wordings.
+NORMALIZATION_METHOD: dict[str, list[str]] = {
+    "fnirt": ["FNIRT"],
+    "ants_syn": ["ANTs SyN", "SyN"],
+    "ants": ["ANTs"],
+    "spm_normalise": ["SPM normalise", "SPM normalize", "SPM"],
+    "dartel": ["DARTEL"],
+    "other": [],
+}
+NORMALIZATION_WARP: dict[str, list[str]] = {
+    member: list(aliases) for member, aliases in COREG_TRANSFORM.items()
 }
 DISTORTION_SOURCE: dict[str, list[str]] = {
     "susceptibility_fieldmap": [
@@ -1010,9 +1103,9 @@ CALL_T_SPECS: tuple[CoverageFieldSpec, ...] = (
     _spec(
         "T", "scrub_criterion", "scrub", "criterion", "term_list", ScrubCriterion, SCRUB_CRITERION
     ),
-    # schema 0.8.0 (C9): a list of thresholds. The attribute and the prompt line are as they
-    # were: the model is asked for "the threshold number as written", and one number is read,
-    # into a one-item list
+    # schema 0.8.0 (C9): a list of thresholds. Until D4 the prompt line asked for one number,
+    # which was read into a one-item list. Since D4 (2026-11-26) the line asks for the numbers
+    # the text states for the criteria, separated by semicolons, and each is read
     _spec("T", "scrub_threshold", "scrub", "threshold", "number_list"),
     _spec(
         "T",
@@ -1218,6 +1311,26 @@ CALL_S_SPECS: tuple[CoverageFieldSpec, ...] = (
         "term",
         CoregistrationInterpolation,
         _INTERPOLATION_OTHER,
+    ),
+    # D4 (2026-11-26, B2): spatial normalization's method and warp. The kind has no
+    # ``performed`` field, and its target space and resolution are asked by the shared call
+    _spec(
+        "S",
+        "normalization_method",
+        "spatial_normalization",
+        "method",
+        "term",
+        SpatialNormalizationMethod,
+        NORMALIZATION_METHOD,
+    ),
+    _spec(
+        "S",
+        "normalization_warp",
+        "spatial_normalization",
+        "warp",
+        "term",
+        WarpType,
+        NORMALIZATION_WARP,
     ),
     _spec("S", "distortion_performed", "distortion_correction", "performed", "bool"),
     _spec(
@@ -1533,7 +1646,7 @@ COVERAGE_BOOL_FIELDS: frozenset[str] = frozenset(
     s.dotted for s in COVERAGE_SPECS if s.value_kind == "bool"
 )
 
-#: kind -> its specs, in order (``performed`` first on every kind).
+#: kind -> its specs, in order (``performed`` first on every kind that has one).
 SPECS_BY_KIND: dict[str, tuple[CoverageFieldSpec, ...]] = {
     kind: tuple(s for s in COVERAGE_SPECS if s.kind == kind) for kind in COVERAGE_KINDS
 }
@@ -1545,7 +1658,8 @@ COVERAGE_BAND_FIELDS: frozenset[str] = frozenset(
 
 
 # ---------------------------------------------------------------------------
-# The vocabulary as a whole: 35 coverage fields and the 4 fields of the shared call (D2b, 2026-11-25)
+# The vocabulary as a whole: 37 coverage fields (35 until D4 added the method and the warp of
+# spatial normalization, 2026-11-26) and the 4 fields of the shared call (D2b, 2026-11-25)
 # ---------------------------------------------------------------------------
 
 #: The four vocabulary fields of the shared call: dotted path -> the bare field id that keys
@@ -1598,6 +1712,96 @@ def rule_hits(pattern: str, words: str) -> bool:
         re.search(pattern, text, re.IGNORECASE)
         for text in (words, repaired, _rejoin_line_wraps(repaired))
     )
+
+
+def alias_alone_refused(
+    dotted: str, member: str, words: str, synonyms: dict[str, list[str]]
+) -> bool:
+    """D4 (2026-11-26, the author's ruling C12): whether the alias table may NOT resolve the
+    words to ``member``, because nothing names the member in them but an alias that resolves
+    only as the whole wording (``TermRules.alone``), and the words are more than that alias.
+
+    Another alias of the member in the words resolves it as before ("SPM coregister", "SPM8
+    unified segmentation"): the question is asked of the member's other aliases with the
+    table's own matcher."""
+    rules = TERM_RULES.get(dotted)
+    alone = rules.alone.get(member, ()) if rules else ()
+    if not alone:
+        return False
+    others = [alias for alias in synonyms.get(member, []) if alias not in alone]
+    if member in members_named(words, {member: others}):
+        return False
+    return not alias_is_whole_wording(dotted, member, words)
+
+
+def alias_is_whole_wording(dotted: str, member: str, words: str) -> bool:
+    """Whether an alias of ``member`` that resolves only as the whole wording
+    (``TermRules.alone``) is the whole wording here, in its frame (:func:`_alone_frame`)."""
+    rules = TERM_RULES.get(dotted)
+    alone = rules.alone.get(member, ()) if rules else ()
+    return any(rule_hits(_alone_frame(alias), words) for alias in alone)
+
+
+def table_reading(
+    dotted: str, words: str, synonyms: dict[str, list[str]], underspecified: list[str] | None
+) -> tuple[SynonymResolution, str | None]:
+    """The alias table's reading of the words and, where the table resolves them to a member,
+    what keeps that member from the term, if anything. One function for the resolver
+    (extractor._resolve_term) and for the quote check (:func:`member_the_alone_rule_stops`).
+    Three things can:
+
+    - ``"block"``: a block of the field keeps the member off these words;
+    - ``"named"``: a rule finds another member named beside it (D2b: an SPM release);
+    - ``"alone"`` (D4, C12): nothing names the member in the words but an alias that resolves
+      only as the whole wording, and the words are more than that alias
+      (:func:`alias_alone_refused`).
+
+    The third is asked after the other two, so it says that the table gave this member until
+    C12 and that C12 alone keeps it from the term now."""
+    resolution = resolve_to_literal(words, synonyms, underspecified, None)
+    if resolution.status != "resolved":
+        return resolution, None
+    member = resolution.resolved or ""
+    rules = TERM_RULES.get(dotted)
+    if rules and any(rule_hits(p, words) for p in rules.block.get(member, ())):
+        return resolution, "block"
+    if rules_name(dotted, words) - {resolution.resolved}:
+        return resolution, "named"
+    if alias_alone_refused(dotted, member, words, synonyms):
+        return resolution, "alone"
+    return resolution, None
+
+
+def member_the_alone_rule_stops(dotted: str, words: str) -> str | None:
+    """D4 (2026-11-26, the author's ruling C12): the member the alias table gave these words
+    until the alias that names it resolved only as the whole wording ("CONN toolbox (SPM)",
+    "run in SPM 12"). None for every other wording: one the table never resolved (another
+    member of the field named beside SPM: "FLIRT (SPM)" on the coregistration method; a
+    release inside a longer wording: "CAT12 (SPM12)"; a blocked form), and one the table
+    resolves still (the member's own token, a wording a rule resolves, the alias as the whole
+    wording). The form "other (phrase)", which the resolver reads before it reads the table,
+    is not asked here: the stored words of such a term are the phrase.
+
+    The quote check reads it (quote_support.stopped_wording_named). C12 gives up the member
+    of such a wording and not its value, so its quote is read as it was while the alias
+    resolved it: a name of that member in the quote supports the value. The fourth build of D4
+    asked this of every wording in which a rule finds a member NAMED; that also kept "FLIRT
+    (SPM)" on the coregistration method and "CAT12 (SPM12)" on a quote that names only SPM,
+    two wordings the table never resolved (its review)."""
+    table = COVERAGE_SUPPORT_TABLES.get(dotted)
+    if not table or words in table[0] or rules_resolve(dotted, words):
+        return None
+    resolution, stopped = table_reading(dotted, words, *table)
+    return resolution.resolved if stopped == "alone" else None
+
+
+def block_refuses(dotted: str, member: str, words: str) -> bool:
+    """Whether a block of the field keeps ``member`` off these words (``TermRules.block``). D4
+    (2026-11-26): the question the extractor asks about a member the MODEL returns for a term
+    (C22), and about a quote that is to support a member whose term is not in it
+    (quote_support.term_from_quote). The alias table's own readers ask it in place, as before."""
+    rules = TERM_RULES.get(dotted)
+    return rules is not None and any(rule_hits(p, words) for p in rules.block.get(member, ()))
 
 
 #: Names of a FAMILY whose members the vocabulary holds, read for the report's note (B11). A

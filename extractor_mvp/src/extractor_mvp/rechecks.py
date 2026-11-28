@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 import copy
+import dataclasses
+import json
 from typing import Any
 
 from extractor_mvp.cobidas import _UNVERIFIABLE_GAP_BASES, _gap_base
@@ -143,6 +145,17 @@ def _intensity_value(record: dict[str, Any]) -> float | None:
     return None
 
 
+def _raw_intensity_value(record: dict[str, Any]) -> float | None:
+    """The model's intensity value as the diagnostic of that field keeps it (``raw_value``), read
+    as the extraction reads it (extractor._coerce_float). None where no diagnostic holds one."""
+    from extractor_mvp.extractor import _coerce_float
+
+    for d in record.get("diagnostics") or []:
+        if isinstance(d, dict) and d.get("field") == "intensity_normalization.value":
+            return _coerce_float(d.get("raw_value"))
+    return None
+
+
 def _checker_kept_the_gap(rec: dict[str, Any], dotted: str, pf: Any, spec: dict[str, Any]) -> bool:
     """True when the re-checked value is one item 2 leaves to the checking pass (its support check
     returns None) and the stored checking pass judged the field ``supported`` (the gap is right) or
@@ -173,9 +186,10 @@ def recheck_record(record: dict[str, Any], text: str) -> tuple[dict[str, Any], d
     the extraction read it (``batch.load_text`` then ``reflow_one_word_lines``); the methods slice is
     rebuilt from the record's stored offsets. Returns ``(new record, summary)``; the input is not
     mutated. A field whose re-check passes becomes EXTRACTED (its diagnostic is dropped); any other
-    outcome leaves the field exactly as stored."""
+    outcome leaves the field exactly as stored. A value that comes back with a note of the member
+    check (D4) keeps that note as its diagnostic."""
     from extractor_mvp.batch import _translate_spans
-    from extractor_mvp.extraction_result import FieldExtractionResult
+    from extractor_mvp.extraction_result import FieldExtractionResult, TermFieldResult
     from extractor_mvp.extractor import _process_field
     from extractor_mvp.motion_guard import motion_post_check
     from extractor_mvp.quote_support import is_operation_word_only
@@ -211,9 +225,37 @@ def recheck_record(record: dict[str, Any], text: str) -> tuple[dict[str, Any], d
         fe = FieldExtractionResult(
             status="extracted", value=str(d["raw_value"]), verbatim_quote=str(d.get("raw_quote"))
         )
+        if d.get("raw_member") is not None:
+            # D4 (2026-11-26, C7): the answer had a member slot, and is re-read as it was given:
+            # under the contract of the prompts of that date, with the member the model wrote
+            # and with its extra quotes. Under that contract every term that has a member
+            # must stand in one of the value's quotes, and without the extra ones a value
+            # whose terms stand in the second or third was refused here where the extraction
+            # keeps it (the review of D4's eleventh build). An answer with no slot is built
+            # without them, as before D4.
+            fe = TermFieldResult(
+                status="extracted",
+                value=str(d["raw_value"]),
+                verbatim_quote=str(d.get("raw_quote")),
+                additional_quotes=[str(q) for q in d.get("raw_more_quotes") or []][:2],
+                member=str(d["raw_member"]) or None,
+            )
         kwargs = {k: spec[k] for k in ("value_kind", "synonyms", "use_synonym_table") if k in spec}
         ctx = _intensity_value(rec) if dotted == "intensity_normalization.convention" else None
-        pf, _diag, _deferral = _process_field(
+        if (
+            ctx is None
+            and dotted == "intensity_normalization.convention"
+            and d.get("raw_member") is not None
+        ):
+            # D4: where the record holds no intensity value when the convention's turn comes,
+            # an answer that had the member slot is re-read with the model's intensity value,
+            # the number the extraction read it with: that value was refused as well, and its
+            # own diagnostic keeps it. Read with no number, a wording the table reads only with
+            # the number took the model's ``other``, which the extraction refuses beside the
+            # number (the review of D4's fifteenth build). An answer with no slot is read with
+            # the record's value alone, as before D4.
+            ctx = _raw_intensity_value(record)
+        pf, note_diag, _deferral = _process_field(
             spec["field_id"], dotted, fe, spec["literal_type"], spec["t"], slice_text, ctx, **kwargs
         )
         value = getattr(pf.extraction, "value", None)
@@ -239,6 +281,12 @@ def recheck_record(record: dict[str, Any], text: str) -> tuple[dict[str, Any], d
         ):
             step[spec["field_id"]] = pf.model_dump(mode="json")
             summary["now_extracted"].append(dotted)
+            if note_diag is not None:
+                # D4 (2026-11-26): the value came back with a note of the member check (its
+                # member was not taken). The note stays on the record, in the stored form: it
+                # says why the value holds no member, and the scripts that re-resolve stored
+                # terms read it. Until the review of D4 it was dropped with the old diagnostic.
+                kept.append(json.loads(json.dumps(dataclasses.asdict(note_diag))))
             continue
         summary["unchanged"].append(dotted)
         kept.append(d)

@@ -17,6 +17,8 @@ for the MVP (Position-A "no step" semantics; post-abstract).
 
 from __future__ import annotations
 
+import dataclasses
+import math
 import re
 import typing
 from dataclasses import dataclass
@@ -53,7 +55,6 @@ from fmri_repro.spec.preprocessing import (
     Segmentation,
     SliceTimeCorrection,
     SpatialNormalization,
-    SpatialNormalizationMethod,
     SpatialSmoothing,
     SpecifiedTerm,
     SurfaceProjection,
@@ -63,7 +64,6 @@ from fmri_repro.spec.preprocessing import (
     TemporalFiltering,
     TemporalStandardization,
     TemporalStandardizationMethod,
-    WarpType,
 )
 from fmri_repro.spec.provenance import (
     APPLIES_TO_ALL,
@@ -93,12 +93,18 @@ from extractor_mvp.coverage_fields import (
     SPECS_BY_KIND,
     TERM_RULES,
     bare_criterion,
+    block_refuses,
     resolve_shared,
-    rule_hits,
-    rules_name,
     rules_resolve,
+    table_reading,
+    vocabulary_table,
 )
-from extractor_mvp.extraction_result import FieldExtractionResult, StepFieldResult
+from extractor_mvp.extraction_result import (
+    NO_MEMBER,
+    FieldExtractionResult,
+    StepFieldResult,
+    TermFieldResult,
+)
 from extractor_mvp.motion_guard import (
     MOTION_VALUE_ROUTED_FALLBACK,
     listed_package_in_quote,
@@ -112,8 +118,13 @@ from extractor_mvp.quote_support import (
     is_operation_word_only,
     leading_number,
     locate_phrase,
+    numbers_stated,
     read_numbers,
     step_value_supported,
+    stopped_wording_named,
+    term_from_quote,
+    unresolved_term_supported,
+    words_stand_in,
 )
 from extractor_mvp.span_resolver import SpanResolution, quote_supports_value, resolve_quote
 from extractor_mvp.synonym_resolver import (
@@ -176,19 +187,22 @@ def marker_sentence(marker: str, text: str) -> Any:
 
 
 class PreprocessingExtraction(BaseModel):
-    """LLM output schema for one ``Preprocessing`` block.
+    """The preprocessing fields of one methods text, one answer per field."""
 
-    Each field is a three-state :class:`FieldExtractionResult`
-    (extracted / missing / deferred); see ``extraction_result.py``.
-    """
+    # The docstring above is sent to the model as the description of the call's tool (instructor
+    # reads it). Until D4 (2026-11-26) it said "Each field is a three-state FieldExtractionResult
+    # (extracted / missing / deferred)", which the fourth status and the member slot had made
+    # false. The answer classes are in extraction_result.py.
 
     # 2026-11-11 (DESIGN_applies_to.md, fork A1): the Layer-2 fields may be "varied"; the
     # base-pipeline fields below keep the three statuses.
-    target_space: StepFieldResult
+    # 2026-11-26 (D4, C7): the five fields that have a list of members answer with the paper's
+    # words and the member (TermFieldResult); the two numbers answer as before.
+    target_space: TermFieldResult
     resolution_mm: StepFieldResult
-    surface_registration: StepFieldResult
-    target_surface: StepFieldResult
-    intensity_convention: StepFieldResult
+    surface_registration: TermFieldResult
+    target_surface: TermFieldResult
+    intensity_convention: TermFieldResult
     intensity_value: StepFieldResult
     # bandpass intentionally skipped for MVP (see module docstring).
 
@@ -206,8 +220,8 @@ class PreprocessingExtraction(BaseModel):
     )  # a SEPARATELY-stated version ("0.4.0", "5.0.10", "1.1-beta"); fused "SPM12" is name-only (Q1)
     # Build 2: per-voxel temporal z-scoring of the BOLD SIGNAL itself (Liu/Cho).
     # Defaulted to status="missing" so pre-existing fixtures still construct.
-    temporal_standardization_method: StepFieldResult = Field(
-        default_factory=lambda: StepFieldResult(status="missing")
+    temporal_standardization_method: TermFieldResult = Field(
+        default_factory=lambda: TermFieldResult(status="missing")
     )
 
     @model_validator(mode="before")
@@ -252,9 +266,22 @@ You are extracting preprocessing parameters from an fMRI methods text. For EACH
 field below, decide its status (see "Output status for each field") and fill in
 the corresponding fields.
 
-For typed fields, use the canonical name when the paper uses it (e.g.,
-MNI152NLin6Asym, msm_sulc). If the paper uses a different term, return the
-paper's term verbatim. For numeric fields, return the number as a string.
+Five fields below have a list of members: target_space, surface_registration,
+target_surface, intensity_convention and temporal_standardization_method. For each
+of them return BOTH the paper's words and the member:
+- value = the paper's own words for it, copied exactly from your quote: the whole
+  phrase that names or describes it, with every word that bears on which member it is
+  (a count, a qualifier, a negation). Never write a member name in value unless the
+  paper prints that word.
+- member = the listed member those words mean, written exactly as listed, or "-" when
+  they mean none of the listed members. Do not stretch the words to fit a member.
+- A member needs words in the quote: never give a member, "other" included, for
+  something the text does not say.
+- "other" is the member for a space, tool, surface, convention or method the paper
+  names that is not among the members listed: value = the paper's words for it. "-"
+  is for a term that does not say which one (a generic term, a family name without
+  its variant).
+For numeric fields, return the number as a string.
 
 Do not infer values from the named pipeline. Do not fill in defaults you might
 know.
@@ -293,8 +320,8 @@ base_pipeline_ref: The citation the paper gives for the base pipeline.
     describing its own parameters. value = the citation string.
   status="missing": no pipeline citation appears.
 
-CRITICAL: status="deferred" means preprocessing DETAILS are outsourced to the cited
-paper. If the paper describes its own parameters after naming a tool, use "extracted".
+status="deferred" means the preprocessing details are outsourced to the cited paper. If the
+paper describes its own parameters after naming a tool, use "extracted".
 
 ## Layer 2: Investigator-added preprocessing
 
@@ -304,22 +331,25 @@ If the paper only states a base pipeline and defers all details, these fields ar
 
 ## Layer 2 field definitions
 
-For the six targeted Layer-2 fields below, apply these scoped definitions. Use the
-canonical value when the paper's term maps to one; otherwise return the paper's term
-verbatim (see the typed-field rule above).
+For the targeted Layer-2 fields below, apply these scoped definitions. A field with
+members takes value and member as said at the top.
 
-FIREWALL: extract only what the paper STATES. Do NOT infer a canonical tool, space,
-or method from the pipeline's identity, lab conventions, or your own knowledge of
-what a named pipeline typically uses. If the paper names a pipeline (e.g. CCS,
-fMRIPrep, HCP) but states only a generic method term for a field, return that generic
-term verbatim -- do NOT substitute the tool the pipeline is known to use. Naming the
-tool is correct ONLY when the paper's own text names it.
+FIREWALL: extract only what the paper STATES. Do NOT infer a tool, space, or method
+from the pipeline's identity, lab conventions, or your own knowledge of what a named
+pipeline typically uses. If the paper names a pipeline (e.g. CCS, fMRIPrep, HCP) but
+states only a generic method term for a field, return that generic term in value with
+member "-" -- do NOT substitute the tool the pipeline is known to use. A member is
+correct ONLY when the paper's own text names or describes it.
 
-target_space: The standard/atlas space the functional data were normalized to.
-Canonical values: MNI152NLin6Asym, MNI152NLin2009cAsym, Talairach, native_volume, other.
-  extracted: "registered to MNI152NLin6Asym" -> value=MNI152NLin6Asym
-  If the paper names a space without a precise variant, return its term verbatim
-  (e.g. bare "MNI" or "MNI152" with no NLin variant -> return that term).
+target_space: The standard/atlas space the functional data were normalized to: the
+template the data were registered to, not a coordinate system the results are reported
+in. When the text names both, return the template.
+Members: MNI152NLin6Asym, MNI152NLin2009cAsym, Talairach, native_volume, study_specific
+(a template built from the study's own subjects), other.
+  extracted: "registered to MNI152NLin6Asym" -> value "MNI152NLin6Asym", member
+    MNI152NLin6Asym.
+  If the paper names a space without a precise variant (bare "MNI" or "MNI152" with no
+    NLin variant), value is that term and member is "-".
   missing: data analyzed only in subject/native functional space, no atlas target.
 
 resolution_mm: The isotropic voxel size of the functional data IN ATLAS SPACE after
@@ -347,35 +377,39 @@ If the paper only describes acquisition parameters and does not state the resolu
 after normalization, use status="missing".
 
 surface_registration: The surface registration approach aligning each subject's
-cortical surface to a template. Canonical values: freesurfer_recon, msm_sulc,
-msm_all, other.
-  extracted (paper NAMES the tool): "surfaces aligned with MSMAll" -> value=msm_all;
-    "registered with FreeSurfer recon-all" -> value=freesurfer_recon.
+cortical surface to a template. Members: freesurfer_recon, msm_sulc, msm_all, other.
+  extracted (paper NAMES the tool): "surfaces aligned with MSMAll" -> value "MSMAll",
+    member msm_all; "registered with FreeSurfer recon-all" -> value "FreeSurfer
+    recon-all", member freesurfer_recon.
   If the paper names only a generic registration METHOD without naming the tool
     (e.g. "sphere registration", "spherical registration", "surfaces were
-    reconstructed and registered") return that term VERBATIM -- do NOT infer
-    freesurfer_recon or msm_* from pipeline context. Bare "sphere registration" is
-    ambiguous across FreeSurfer/MSM/others.
+    reconstructed and registered") return that term in value with member "-" -- do
+    NOT infer freesurfer_recon or msm_* from pipeline context. Bare "sphere
+    registration" is ambiguous across FreeSurfer/MSM/others.
+  A pipeline or package named for the whole analysis is NOT this field, unless the text
+    says this step ran in it.
   missing: volume-only analysis, no surface registration step described.
 
 target_surface: The surface template to which volume data were projected.
-Canonical values: native, fsaverage, fsaverage5, fsaverage6, fsLR_32k, fsLR_164k, other.
+Members: native, fsaverage, fsaverage5, fsaverage6, fsLR_32k, fsLR_164k, other.
   extracted (paper NAMES the surface): "data were mapped to the fsLR 32k surface"
-    -> value=fsLR_32k; "resampled onto fsaverage5" -> value=fsaverage5.
+    -> value "fsLR 32k", member fsLR_32k; "resampled onto fsaverage5" -> value
+    "fsaverage5", member fsaverage5.
   If the paper implies a surface only via pipeline context without naming it (e.g. it
     names an HCP/FreeSurfer pipeline but never states the target surface) return the
-    paper's term VERBATIM -- do NOT infer fsaverage/fsLR from pipeline context.
+    paper's term in value with member "-" -- do NOT infer fsaverage/fsLR from
+    pipeline context.
   missing: no surface projection -- data kept in volume space only.
 
 intensity_convention: The global/grand-mean intensity MAGNITUDE-scaling convention
 applied to the 4D BOLD series (scaling the signal so a summary statistic hits a target
-number). Canonical values: spm_grand_mean_100, fsl_grand_mean_10000, fsl_median_10000,
+number). Members: spm_grand_mean_100, fsl_grand_mean_10000, fsl_median_10000,
 global_median_1000, global_mode_1000, other.
   extracted (paper NAMES the convention): "scaled each run to a grand mean of 10000"
-    -> value=fsl_grand_mean_10000.
+    -> value "grand mean of 10000", member fsl_grand_mean_10000.
   If the paper uses generic scaling language without a convention that maps to a
-    canonical member (e.g. "intensity normalized" with no target, "grand-mean scaled"
-    with no number) return that term VERBATIM -- do NOT infer a canonical convention
+    member (e.g. "intensity normalized" with no target, "grand-mean scaled" with no
+    number) return that term in value with member "-" -- do NOT infer a convention
     from pipeline context (e.g. fMRIPrep/FSL/SPM).
   missing: no magnitude scaling of the time series is described.
   NOT this field: per-voxel z-scoring / standardization to unit variance -> that is
@@ -390,7 +424,7 @@ intensity_value: The target intensity magnitude after normalization (the number,
 temporal_standardization_method: Whether the PREPROCESSED BOLD SIGNAL ITSELF was
 temporally standardized per voxel (each voxel's time series transformed to zero mean and
 unit variance across time, i.e. z-scored over time) as a preprocessing step before
-analysis. Canonical values: voxel_temporal_zscore, other.
+analysis. Members: voxel_temporal_zscore, other.
   DECISION RULE (apply BEFORE choosing status): identify the SUBJECT of any "normalized" /
   "standardized" / "z-scored" / "0 mean and 1 variance" / "unit variance" operation. This
   field is "extracted" ONLY when that subject is the voxelwise or vertexwise BOLD TIME SERIES
@@ -404,34 +438,19 @@ analysis. Canonical values: voxel_temporal_zscore, other.
   because the SUBJECT normalized is the SFC connectivity map (a derived metric), not the BOLD
   time series.
   extracted: "for each voxel, the signal was temporally normalized by subtracting its
-    mean and dividing by its temporal standard deviation" -> value=voxel_temporal_zscore
-  extracted: "the BOLD time series were z-scored" -> value=voxel_temporal_zscore
+    mean and dividing by its temporal standard deviation" -> value "temporally
+    normalized by subtracting its mean and dividing by its temporal standard
+    deviation", member voxel_temporal_zscore
+  extracted: "the BOLD time series were z-scored" -> value "z-scored", member
+    voxel_temporal_zscore
   missing: no per-voxel temporal standardization of the signal is described.
 
-  CRITICAL -- this field is ONLY for standardization of the BOLD SIGNAL ITSELF. It is
-  "missing" (do NOT populate it) for ALL of the following, even though they use words
-  like "standardized", "z-score", "unit variance", "zero mean":
-    - Standardization of a FUNCTIONAL-CONNECTIVITY value or CONNECTIVITY-DERIVED product
-      -- a correlation / connectivity matrix, a connectivity map such as SFC, ReHo, or
-      seed-connectivity, a gradient -- to zero mean / unit variance -> NOT this field
-      (these are connectivity products derived from the signal, not the signal). This
-      applies REGARDLESS of the operation: Fisher r-to-z transform ("correlations were
-      Fisher z-transformed") OR z-scoring the product to unit variance ("the SFC map was
-      normalized to 0 mean and 1 variance").
-    - Standardization of NUISANCE REGRESSORS / the design matrix
-      ("regressors were standardized to zero-mean unit variance") -> NOT this field.
-    - Standardization of ICA / PCA COMPONENTS after decomposition
-      ("ICA component time series standardized to mean 0 SD 1") -> NOT this field
-      (components are analysis products, not the signal).
-    - Standardization of MVPA / classification FEATURES
-      ("across-feature normalization") -> NOT this field.
-    - Standardization of BEHAVIORAL / PHENOTYPE scores (IQ, symptom scales) -> NOT this
-      field.
-    - DVARS or other QC METRICS that are "standardized" -> NOT this field.
-    - Z-scores in STATISTICAL MAPS / activation tables -> NOT this field.
-  Ask: is the paper transforming the fMRI SIGNAL that carries forward into analysis, or
-  is it transforming something DERIVED from the signal (a correlation, a regressor, a
-  component, a feature, a metric)? Only the former is voxel_temporal_zscore.
+  Measures derived from the signal are often described with the same words ("standardized",
+  "z-score", "unit variance", "zero mean") and are "missing" here: a Fisher r-to-z transform or
+  z-scoring of a connectivity value, matrix or map (SFC, ReHo, seed connectivity, a gradient);
+  standardized nuisance regressors or design matrix; standardized ICA/PCA component time series;
+  normalized MVPA features; standardized behavioral or phenotype scores; standardized DVARS or
+  other QC metrics; z-scores in statistical maps or activation tables.
 
 """
     + VARIANT_RULES
@@ -445,6 +464,7 @@ For each field output exactly one of these statuses:
 
 "extracted": The paper explicitly states a value for this field.
   - value: the extracted value as a string
+  - member: on the five fields with members, the member (see the top); null elsewhere
   - verbatim_quote: copy the exact sentence(s) from the paper verbatim. Do not paraphrase.
 
 "missing": The paper does not state a value for this field.
@@ -466,14 +486,15 @@ For each field output exactly one of these statuses:
 
 "varied": The paper states different values for this field for different parts of its data
   (see "Values that differ by what they apply to").
-  - variants: one entry per part (value, verbatim_quote, applies_to, applies_to_quote)
-  - value: null, verbatim_quote: null
+  - variants: one entry per part (value, member on a field with members, verbatim_quote,
+    applies_to, applies_to_quote)
+  - value: null, member: null, verbatim_quote: null
 
-CRITICAL: When uncertain, use "missing" not "deferred". A field is "deferred" only
-when you can quote a verbatim sentence pointing to another source. If the paper
-simply does not mention a field, that is "missing".
+When uncertain between "missing" and "deferred", use "missing": a field is "deferred" only
+when you can quote a verbatim sentence pointing to another source, and a field the paper
+does not mention is "missing".
 
-CRITICAL: Each field is independent. A paper can have target_space="extracted",
+Each field is independent. A paper can have target_space="extracted",
 smoothing_fwhm="deferred", and intensity_normalization="missing" simultaneously.
 Do not apply "deferred" to all fields because one field is deferred.
 
@@ -495,6 +516,18 @@ class ExtractionDiagnostic:
     raw_quote: str | None
     #: 2026-11-11 (pre-rerun item 1): the value's further quotes, when it gave more than one
     raw_more_quotes: tuple[str, ...] = ()
+    #: 2026-11-26 (D4, C7): what the model wrote in ``member`` beside the value, on the
+    #: diagnostic ``_process_field`` returns for an answer that has that slot
+    #: (extraction_result.TermFieldResult): its string, or "" when it wrote none; for a varied
+    #: field, what the part of the diagnostic's own event wrote. ``None`` for an answer with no
+    #: slot, so the two are told apart: a re-check rebuilds the answer as it was given
+    #: (rechecks.recheck_record). A diagnostic a later rule writes (the detrend rule, the
+    #: operation-word rule of the intensity convention) carries ``None`` whatever the answer.
+    raw_member: str | None = None
+    #: 2026-11-26 (D4, C7): every note the member check left on a value that is kept, as
+    #: (the part of a varied field or "", the item's words, the note). ``failure_reason`` holds
+    #: the first event of the field, as before; a list or a varied field may have several notes.
+    member_notes: tuple[tuple[str, str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -509,7 +542,13 @@ class ResolutionRecord:
     Lets us tell a firewall leak's LAYER apart: if ``raw_value`` is already a canonical
     literal (e.g. an inferred tool name) while the paper never names it, the leak is at
     the PROMPT/LLM layer; if ``raw_value`` is the paper's own phrasing but
-    ``resolved_value`` is a different literal, the leak is at the RESOLVER."""
+    ``resolved_value`` is a different literal, the leak is at the RESOLVER.
+
+    D4 (2026-11-26): the record does not carry the member the model wrote. ``resolved_value``
+    is the member the stored term ends with, which may be the model's reading (the term's
+    resolution is then ``model_mapped`` and ``matched_alias`` is None). ``matched_alias`` is
+    the alias the table matches in the raw value, also where the member check kept the term
+    with no member; the field's diagnostic says why (``member_notes``)."""
 
     field: str  # dotted path, e.g. "surface_projection.surface_registration"
     raw_value: object | None  # str(fe.value) as the LLM emitted it
@@ -679,6 +718,264 @@ def _process_field(
     value_kind: str | None = None,
     synonyms: tuple[dict[str, list[str]], list[str] | None] | None = None,
 ) -> tuple[ProvenancedField, ExtractionDiagnostic | None, DeferralRecord | None]:
+    """Turn one answer of the model into a ProvenancedField (:func:`_process_answer`), and keep
+    on its diagnostic what the model wrote in ``member``, for an answer that has that slot
+    (D4, 2026-11-26; see :class:`ExtractionDiagnostic`)."""
+    pf, diag, deferral = _process_answer(
+        field_id,
+        dotted,
+        fe,
+        literal_type,
+        t,
+        text,
+        value_context,
+        use_synonym_table,
+        value_kind,
+        synonyms,
+    )
+    if diag is not None and diag.raw_member is None and isinstance(fe, TermFieldResult):
+        diag = dataclasses.replace(diag, raw_member=fe.member or "")
+    return pf, diag, deferral
+
+
+#: D4 (2026-11-26, the author's ruling C7): the notes a model's member can leave on a value that
+#: is kept. Each is the reason of a diagnostic beside an EXTRACTED field (or a part of a VARIED
+#: one), as the detrend rule's is; none is a gap reason. A field that a later rule empties (a
+#: step stated as not performed) loses them (coverage_extractor._drop_member_notes).
+MODEL_MEMBER_DIFFERS = "model_member_differs"
+MODEL_MEMBER_BLOCKED = "model_member_blocked"
+MODEL_MEMBER_ON_FAMILY_TERM = "model_member_on_family_term"
+MODEL_MEMBER_NOT_LISTED = "model_member_not_listed"
+MODEL_MEMBERS_NOT_ALIGNED = "model_members_not_aligned"
+MODEL_MEMBER_GATED = "model_member_gated"
+MEMBER_NOTE_REASONS = frozenset(
+    {
+        MODEL_MEMBER_DIFFERS,
+        MODEL_MEMBER_BLOCKED,
+        MODEL_MEMBER_ON_FAMILY_TERM,
+        MODEL_MEMBER_NOT_LISTED,
+        MODEL_MEMBERS_NOT_ALIGNED,
+        MODEL_MEMBER_GATED,
+    }
+)
+
+
+def _note_sentence(words: str, note: str) -> str | None:
+    """One note of the member check as a sentence for the checking pass, or None for a note that
+    says nothing about the value's reading (a member that is not listed, members of another
+    number than the items)."""
+    base, _, detail = note.partition(":")
+    said = f"'{words}'"
+    if base == MODEL_MEMBER_DIFFERS:
+        model, _, table = detail.partition("!=")
+        read = "no member" if model == NO_MEMBER else model
+        return f"{said}: the drafter read it as {read}; the alias table reads it as {table}"
+    if base == MODEL_MEMBER_BLOCKED:
+        return f"{said}: the drafter read it as {detail}; a rule of the field keeps that member off these words"
+    if base == MODEL_MEMBER_ON_FAMILY_TERM:
+        return f"{said}: the drafter read this family term as {detail}"
+    if base == MODEL_MEMBER_GATED:
+        return (
+            f"{said}: the drafter read it as {detail}; the number that member stands for is "
+            "neither the intensity value read beside it nor in these words in digits"
+        )
+    return None
+
+
+def member_notes(diagnostics: list[ExtractionDiagnostic]) -> dict[str, str]:
+    """For the checking pass's draft (verifier.compact_draft): the draft line's id (the field, or
+    ``field[part]`` for a part of a varied field) to the sentences that say why a kept value has
+    no member, one per item, joined by "; ". Read from every diagnostic's ``member_notes``."""
+    notes: dict[str, list[str]] = {}
+    for d in diagnostics:
+        field = str(d.field).split("[", 1)[0]
+        for part, words, note in d.member_notes:
+            sentence = _note_sentence(words, note)
+            if sentence is not None:
+                notes.setdefault(f"{field}[{part}]" if part else field, []).append(sentence)
+    return {key: "; ".join(sentences) for key, sentences in notes.items()}
+
+
+def _value_gate_refuses(dotted: str, member: str, words: str, value_context: float | None) -> bool:
+    """Whether the table gates ``member`` on a number that is not there. An alias written
+    ``phrase@VALUE`` (the intensity convention: "grand mean@10000") counts only beside that
+    value, so the table leaves "grand mean" beside 100 without a member. A member that has such
+    aliases is refused from the model the same way unless its number is the sibling value or
+    stands in the words themselves (the review of D4: the model's fsl_grand_mean_10000 stood on
+    a sentence that says 100)."""
+    table = vocabulary_table(dotted)
+    aliases = table[0].get(member, []) if table else []
+    gates = set()
+    for alias in aliases:
+        if "@" in alias:
+            try:
+                gates.add(float(alias.rpartition("@")[2]))
+            except ValueError:
+                continue
+    if not gates:
+        return False
+    return value_context not in gates and not gates & numbers_stated(words)
+
+
+def _listed_member(model: str, literal_type: Any) -> str | None:
+    """The field's member the model wrote: itself, or the one member that differs from it only
+    in case ("talairach"). None for anything else. The member none is read only as written:
+    "None", "NONE" or any other case of it is how a null is written, and reading it as the
+    member would record "none was used" for an answer that says nothing (the review of D4)."""
+    members = typing.get_args(literal_type)
+    if model in members:
+        return str(model)
+    same = [m for m in members if str(m).lower() == model.lower() and str(m) != "none"]
+    return str(same[0]) if len(same) == 1 else None
+
+
+_MEMBER_SPLIT = re.compile(r"\s*[;,]\s*")
+
+
+def _single_member(model: str | None) -> str | None:
+    """What the model wrote in ``member`` for a field of one term, less the separators of the
+    list format around it ("flirt;", "; flirt"). Two members for one term are no member of the
+    field, and are left as written."""
+    if model is None:
+        return None
+    pieces = [m for m in _MEMBER_SPLIT.split(model.strip()) if m]
+    return pieces[0] if len(pieces) == 1 else model
+
+
+def member_read(model: str | None, literal_type: Any) -> str | None:
+    """The one reading of what the model wrote in ``member`` for one term: ``"-"``, a member
+    of the field as listed (:func:`_listed_member`), or None where the string is no reading (an
+    empty slot, a string that is no member). Separators of the list format around one member
+    are dropped first (:func:`_single_member`).
+
+    Two callers, and no other reading of the string: the member check (:func:`_checked_term`,
+    which then sends a token a dated ruling sends elsewhere where that ruling sends it:
+    volterra) and the detrend rule, which asks whether the answer carried a reading
+    (coverage_extractor._gave_member). The third build of D4 asked the raw string there, and
+    "none;" was a reading for the member check and none for the rule, which then gave the term
+    the member the check had refused; in the fourth build the two read alike through copies of
+    the same steps, which its review asked to be one call."""
+    model = _single_member((model or "").strip() or None)
+    if model is None or model == NO_MEMBER:
+        return model
+    return _listed_member(model, literal_type)
+
+
+def _checked_term(
+    dotted: str,
+    table: SpecifiedTerm,
+    model: str | None,
+    literal_type: Any,
+    value_context: float | None = None,
+) -> tuple[SpecifiedTerm, str | None]:
+    """One term of a vocabulary field: the alias table's reading of the paper's words
+    (``table``) against the member the model read them as (``model``). D4, 2026-11-26, the
+    author's ruling C7. Returns the term to record and, where the model's member was not taken,
+    the note that says why.
+
+    ``model`` is what the model wrote in ``member`` for this term, or ``None`` where no member
+    was given (an answer with no such slot, or the slot left empty): the table's reading
+    stands, as it did before D4. The string is read by :func:`member_read`: ``"-"``
+    (extraction_result.NO_MEMBER) where the model read the words as none of the field's
+    members, a member of the field, or no reading.
+
+    - The table resolves the words to the member the model read: resolved, as before.
+    - The table resolves them to another member, or to a member where the model read none: the
+      words are kept with no member, and the note names both readings.
+    - The table has no member for the words: the model's member stands, with the status
+      ``model_mapped``. Three refusals, each of which leaves the term as the table had it:
+      a member the field's block keeps off these words is refused from the model too (C22,
+      built as recommended; put to the author); a family term ("MNI", status underspecified)
+      takes no member from the model, since the status exists to refuse that guess; and a
+      member the table gates on a number is refused where that number is not there
+      (:func:`_value_gate_refuses`).
+
+      Nothing else is refused. Where the words name members without resolving to one (an SPM
+      release inside a longer wording, the bare alias "SPM" beside other words, two tools the
+      table cannot choose between), the model's member stands whatever it is: C12 was ruled on
+      that premise ("a term the table does not resolve keeps the model's member"). The second
+      build of D4 refused a member other than the one named, and its review showed what that
+      costs: ``other`` for "CAT12 (SPM12)" and ``dartel`` for "DARTEL (SPM12)" were refused,
+      and the SPM member was the only one such a wording could take.
+    - A member that is not one of the field's members is no reading: the table's stands. A
+      string that differs from exactly one member only in case is read as that member, and
+      the member ``none`` only as written (:func:`_listed_member`).
+
+    A member the model returns through an exact token that a dated ruling sends elsewhere
+    (``TermRules.exact_overrides``: volterra) is read as that ruling reads the token. That the
+    words stand in the quote is checked after the quote is located
+    (quote_support.term_from_quote)."""
+    if model is None:
+        return table, None
+    kept: SpecifiedTerm[Any] = SpecifiedTerm(
+        verbatim=table.verbatim, resolved=None, resolution="unrecognized"
+    )
+    read = member_read(model, literal_type)
+    if read == NO_MEMBER:
+        if table.resolved is None:
+            return table, None
+        return kept, f"{MODEL_MEMBER_DIFFERS}:{NO_MEMBER}!={table.resolved}"
+    if read is None:
+        return table, f"{MODEL_MEMBER_NOT_LISTED}:{_single_member(model.strip())}"
+    rules = TERM_RULES.get(dotted)
+    member = rules.exact_overrides.get(read, read) if rules else read
+    if table.resolved is not None:
+        if table.resolved == member:
+            return table, None
+        return kept, f"{MODEL_MEMBER_DIFFERS}:{member}!={table.resolved}"
+    words = table.verbatim or ""
+    if block_refuses(dotted, member, words):
+        return table, f"{MODEL_MEMBER_BLOCKED}:{member}"
+    if table.resolution == "underspecified":
+        return table, f"{MODEL_MEMBER_ON_FAMILY_TERM}:{member}"
+    if _value_gate_refuses(dotted, member, words, value_context):
+        return table, f"{MODEL_MEMBER_GATED}:{member}"
+    return (
+        SpecifiedTerm(verbatim=table.verbatim, resolved=member, resolution="model_mapped"),
+        None,
+    )
+
+
+def _checked_term_list(
+    dotted: str, tables: list[SpecifiedTerm], model: str | None, literal_type: Any
+) -> tuple[list[SpecifiedTerm], list[tuple[str, str]]]:
+    """:func:`_checked_term` for each item of a list value. The model gives one member per item
+    in one string, in the order of the items (extraction_result.TermFieldResult). The items are
+    the splitter's, as before D4, so the two lists may differ in length: then no member can be
+    told to belong to an item, the table's readings stand for all of them, and the note says so.
+    One "-" for a value of several items is read as "-" for each of them: the model reads the
+    whole value as no member of the field (the review of D4).
+    Returns the terms and every note, each with the words of its item (the note about the
+    lengths has none)."""
+    if model is None or not model.strip():
+        return tables, []
+    members = [m for m in _MEMBER_SPLIT.split(model.strip()) if m]
+    if members == [NO_MEMBER]:
+        members = [NO_MEMBER] * len(tables)
+    if len(members) != len(tables):
+        return tables, [("", f"{MODEL_MEMBERS_NOT_ALIGNED}:{len(tables)}!={len(members)}")]
+    checked = [
+        _checked_term(dotted, table, member, literal_type)
+        for table, member in zip(tables, members, strict=True)
+    ]
+    return (
+        [term for term, _note in checked],
+        [(term.verbatim or "", note) for term, note in checked if note is not None],
+    )
+
+
+def _process_answer(
+    field_id: str,
+    dotted: str,
+    fe: FieldExtractionResult,
+    literal_type: Any,
+    t: Any,
+    text: str,
+    value_context: float | None = None,
+    use_synonym_table: bool = True,
+    value_kind: str | None = None,
+    synonyms: tuple[dict[str, list[str]], list[str] | None] | None = None,
+) -> tuple[ProvenancedField, ExtractionDiagnostic | None, DeferralRecord | None]:
     """Turn one LLM FieldExtractionResult into a ProvenancedField.
 
     ``value_kind`` (2026-10-28, the coverage calls -- DESIGN_coverage_expansion.md B3): when given,
@@ -719,6 +1016,16 @@ def _process_field(
     # guard with a raise (not assert) so -O keeps it and value narrows to str.
     if fe.value is None or fe.verbatim_quote is None:
         raise ValueError("extracted FieldExtractionResult must set value and verbatim_quote")
+    # D4 (2026-11-26, C7): an answer that has a ``member`` slot is read under the contract of the
+    # prompts of that date: the value is the paper's words and the member is the model's reading
+    # of them. Every other answer (a value the checking pass supplied, a stored raw value, a test
+    # double of the older shape) is read as before.
+    term_answer = isinstance(fe, TermFieldResult)
+    model_member = (fe.member or "").strip() or None if isinstance(fe, TermFieldResult) else None
+    #: every note the member check leaves on this value: (the item's words, the note)
+    notes: list[tuple[str, str]] = []
+    #: the alias table's reading of each term of the value, before the member check
+    tables: list[Any] | None = None
     value: Any
     if value_kind is not None:
         # The coverage calls' coercions, one literal reason per failure so test_render.py's reason
@@ -742,20 +1049,41 @@ def _process_field(
                 )
             value = number
         elif value_kind == "number_list":
-            # schema 0.8.0 (the scrub thresholds): the field is a list, and the prompt line still
-            # asks for one number, so one number is read, exactly as before. A first build split
-            # the string on commas and "and"; its review found a citation year and a count of
+            # schema 0.8.0 (the scrub thresholds): the field is a list. Until D4 the prompt line
+            # asked for one number, and one number was read. A first build of 0.8.0 split the
+            # string on commas and "and"; its review found a citation year and a count of
             # volumes stored as thresholds ("0.5 mm (Power et al., 2012)", "0.5 mm, 5 contiguous
-            # volumes"), each of them in the quote. Several numbers need a format the prompt
+            # volumes"), each of them in the quote. Several numbers needed a format the prompt
             # states (DESIGN_prompt_schema_2026-11 D4).
-            number = _parse_number(fe.value, integer=False)
-            if number is None:
-                return (
-                    _missing_pf(field_id, t, "value_not_numeric"),
-                    ExtractionDiagnostic(dotted, "value_not_numeric", fe.value, fe.verbatim_quote),
-                    None,
-                )
-            value = [float(number)]
+            #
+            # D4 (2026-11-26, C9): the prompt line states the format, the numbers the text
+            # states for the criteria, in the order it gives them, separated by semicolons.
+            # Each piece is read as one number was: the piece as a number, else the number it
+            # begins with. Where a piece gives none the format was not followed, and the value
+            # is read as before D4: by its leading number alone.
+            #
+            # A piece that reads as "nan" or "inf" holds no number (the review of D4): float()
+            # takes both, no quote holds either, and the whole value was refused for it.
+            pieces = [piece for piece in str(fe.value).split(";") if piece.strip()]
+            numbers = [
+                n if n is not None and math.isfinite(n) else None
+                for n in (_parse_number(piece, integer=False) for piece in pieces)
+            ]
+            if len(pieces) > 1 and all(n is not None for n in numbers):
+                value = [float(n) for n in numbers if n is not None]
+            else:
+                # one piece left once the empty ones are dropped is the value ("; 5" is 5: an
+                # empty piece is no piece, also before the number)
+                number = _parse_number(pieces[0] if len(pieces) == 1 else fe.value, integer=False)
+                if number is None:
+                    return (
+                        _missing_pf(field_id, t, "value_not_numeric"),
+                        ExtractionDiagnostic(
+                            dotted, "value_not_numeric", fe.value, fe.verbatim_quote
+                        ),
+                        None,
+                    )
+                value = [float(number)]
         elif value_kind == "band":
             band = _parse_band(fe.value)
             if band is None:
@@ -766,7 +1094,12 @@ def _process_field(
                 )
             value = band
         elif value_kind == "term":
-            value = _resolve_term(str(fe.value), literal_type, synonyms, dotted)
+            tables = [_resolve_term(str(fe.value), literal_type, synonyms, dotted)]
+            value, note = _checked_term(
+                dotted, tables[0], model_member, literal_type, value_context
+            )
+            if note is not None:
+                notes.append((value.verbatim or "", note))
         elif value_kind == "term_list":
             items = _field_items(dotted, str(fe.value), literal_type, synonyms)
             if not items:
@@ -777,7 +1110,9 @@ def _process_field(
                     ),
                     None,
                 )
-            value = _resolve_term_list(items, literal_type, synonyms, dotted)
+            tables = _resolve_term_list(items, literal_type, synonyms, dotted)
+            value, list_notes = _checked_term_list(dotted, tables, model_member, literal_type)
+            notes.extend(list_notes)
         else:  # "text": the paper's words, kept whole
             value = str(fe.value).strip()
     elif literal_type is not None:
@@ -819,7 +1154,10 @@ def _process_field(
             resolved, res_status = fe.value, "resolved"  # no synonym table; exact member only
         else:
             resolved, res_status = None, "unrecognized"
-        value = SpecifiedTerm(verbatim=verbatim, resolved=resolved, resolution=res_status)
+        tables = [SpecifiedTerm(verbatim=verbatim, resolved=resolved, resolution=res_status)]
+        value, note = _checked_term(dotted, tables[0], model_member, literal_type, value_context)
+        if note is not None:
+            notes.append((verbatim, note))
     else:
         try:
             value = float(fe.value)
@@ -896,15 +1234,58 @@ def _process_field(
     # source text with those substitutions undone (poldrack: "FD >0.25 mm", where the located span
     # reads "40.25 mm" and the number would otherwise sit after a 4). A clean or tier-5 span keeps
     # reading the located text, as before.
-    support_text = fe.verbatim_quote if resolution.repairs else resolution.span.text
+    support_texts = [fe.verbatim_quote if resolution.repairs else resolution.span.text]
     for q, r in zip(more, extra, strict=True):
         assert r.span is not None
-        support_text += " " + (q if r.repairs else r.span.text)
+        support_texts.append(q if r.repairs else r.span.text)
+    support_text = " ".join(support_texts)
     supported = (
         coverage_value_supported(dotted, value, support_text)
         if value_kind is not None
         else step_value_supported(dotted, value, support_text)
     )
+    # D4 (2026-11-26, C7): "a member returned with no term from the quote is refused". For an
+    # answer with the slot every term is read on its own, and the value is refused where one
+    # fails. Before, only a tool-shaped value was checked, and a category was left to the
+    # checking pass (2026-11-09).
+    #
+    # - A term that has a member must come from one of its quotes (term_from_quote), each quote
+    #   read on its own. One wording has a second support: see the C12 comment below.
+    # - A term whose member the member check took off because the model read otherwise is read
+    #   as the table read it, by the reading of the bullet above with the table's member: C7
+    #   keeps such a value in the paper's words. Read as a term with no member, a value near
+    #   the paper's words ("FSL FLIRT" for "FSL's FLIRT") was refused whole where the model
+    #   differed, and kept where it agreed (the review of D4).
+    # - A term that never had a member is read as before D4: a tool-shaped one against the
+    #   quotes joined (quote_support.unresolved_term_supported), any other not at all. The
+    #   older check reads the quote's tokens, which make two joins a faithful copy does not
+    #   ("ICA-", line break, "AROMA"; "AFNI's 3dDespike"), so the term's own words in one
+    #   quote count as well, by either reading of quote_support.words_stand_in.
+    #
+    # The verdict does not depend on the other terms of a list: the third build asked a term
+    # without a member for its words only where the older check had refused the list, so a line
+    # break in ANOTHER item's tool name decided whether this one was looked at.
+    if term_answer and tables is not None:
+        terms = value if isinstance(value, list) else [value]
+
+        def from_quote(term: Any, table: Any) -> bool:
+            read = term if term.resolved is not None else table
+            if read.resolved is not None:
+                if term_from_quote(dotted, read, support_texts, value_context):
+                    return True
+                # C12: a wording the alias resolved until C12, read by the model as the member
+                # the alias gave it ("CONN toolbox (SPM)" as SPM's member). Its quote is read
+                # as it was while the alias resolved the wording, by a name of that member:
+                # C12 was ruled on the premise that the stricter table costs no value. With
+                # any other member from the model only the words count.
+                named = stopped_wording_named(dotted, str(read.verbatim or ""), support_text)
+                return bool(read.resolution == "model_mapped" and named == read.resolved)
+            if unresolved_term_supported(dotted, term, support_text) is not False:
+                return True
+            return any(words_stand_in(str(term.verbatim or ""), q) for q in support_texts)
+
+        ok = all(from_quote(term, table) for term, table in zip(terms, tables, strict=True))
+        supported = None if ok else False
     if supported is False:
         return (
             _missing_pf(field_id, t, "value_unsupported_by_quote"),
@@ -922,7 +1303,18 @@ def _process_field(
             spans,
             span_recovered=resolution.recovered or any(r.recovered for r in extra),
         ),
-        None,
+        # a member that was not taken leaves its note beside the value that is kept: the first
+        # as the diagnostic's reason, all of them in ``member_notes``
+        ExtractionDiagnostic(
+            dotted,
+            notes[0][1],
+            fe.value,
+            fe.verbatim_quote,
+            more,
+            member_notes=tuple(("", words, note) for words, note in notes),
+        )
+        if notes
+        else None,
         None,
     )
 
@@ -1002,11 +1394,30 @@ def _process_varied(
     first_gap: ProvenancedField | None = None
     diag: ExtractionDiagnostic | None = None
     seen: set[str] = set()
+    #: D4: the member check's notes of every part that is kept, each under the part's name as
+    #: the record stores it (stripped), so that the checking pass's draft finds them
+    #: (render.variant_key). One diagnostic is returned, as before; it carries all of them.
+    kept_notes: list[tuple[str, str, str]] = []
+    #: The first kept part that has a note: (reason, value, quote, part, what it wrote in
+    #: member). A note is no event of the field: the diagnostic is the first part that was
+    #: dropped or left unverified, as before D4, and only where there is none is it this one.
+    #: In the third build a kept part's note took the one diagnostic, and a later dropped
+    #: part's reason, value and quote were recorded nowhere (the review of that build).
+    first_noted: tuple[str, Any, str | None, str, str | None] | None = None
 
-    def note(reason: str, value: Any, quote: str | None, applies_to: str) -> None:
+    def note(
+        reason: str, value: Any, quote: str | None, applies_to: str, member: str | None = None
+    ) -> None:
         nonlocal diag
         if diag is None:
-            diag = ExtractionDiagnostic(f"{dotted}[{applies_to}]", reason, value, quote)
+            diag = ExtractionDiagnostic(
+                f"{dotted}[{applies_to}]", reason, value, quote, raw_member=member
+            )
+
+    def wrote(v: Any) -> str | None:
+        """What a part wrote in ``member``, for the diagnostic of an event that is the part's:
+        the string, "" for an empty slot, None for an answer with no slot."""
+        return (getattr(v, "member", None) or "") if isinstance(fe, TermFieldResult) else None
 
     # Stage 2b item 1: variants each described win; the compared-models entry stands alone only when
     # nothing is described, normalised to the null form whichever slot carried the phrase
@@ -1015,14 +1426,14 @@ def _process_varied(
     if compared and described:
         dropped += len(compared)
         for v in compared:
-            note(COMPARED_BESIDE_DESCRIBED, v.value, v.verbatim_quote, v.applies_to)
+            note(COMPARED_BESIDE_DESCRIBED, v.value, v.verbatim_quote, v.applies_to, wrote(v))
     elif compared:
         lead = compared[0]
         res = resolve_quote(lead.verbatim_quote, text)
         dropped += len(compared) - 1
         if res.span is None:
             dropped += 1
-            note(VARIED_NO_VALUE, None, lead.verbatim_quote, COMPARED_MODELS)
+            note(VARIED_NO_VALUE, None, lead.verbatim_quote, COMPARED_MODELS, wrote(lead))
             return _missing_pf(field_id, t, "varied_no_variant_checked"), diag, None
         return (
             ProvenancedField[t](
@@ -1048,22 +1459,34 @@ def _process_varied(
         key = normalize_applies_to(v.applies_to)
         if key == APPLIES_TO_ALL or not key:
             dropped += 1
-            note(VARIED_APPLIES_TO_ALL, v.value, v.verbatim_quote, v.applies_to)
+            note(VARIED_APPLIES_TO_ALL, v.value, v.verbatim_quote, v.applies_to, wrote(v))
             continue
         if key in seen:
             dropped += 1
-            note(VARIED_APPLIES_TO_REPEATED, v.value, v.verbatim_quote, v.applies_to)
+            note(VARIED_APPLIES_TO_REPEATED, v.value, v.verbatim_quote, v.applies_to, wrote(v))
             continue
         if v.value is None:  # a value-less variant that is not the compared-models entry
             dropped += 1
-            note(VARIED_NO_VALUE, None, v.verbatim_quote, v.applies_to)
+            note(VARIED_NO_VALUE, None, v.verbatim_quote, v.applies_to, wrote(v))
             continue
-        sub = StepFieldResult(
-            status="extracted",
-            value=v.value,
-            verbatim_quote=v.verbatim_quote,
-            additional_quotes=list(getattr(v, "additional_quotes", None) or []),
-        )
+        # D4 (2026-11-26, C7): a variant of an answer that has a ``member`` slot carries its own
+        # member, and is read under the same contract as the field
+        sub: StepFieldResult
+        if isinstance(fe, TermFieldResult):
+            sub = TermFieldResult(
+                status="extracted",
+                value=v.value,
+                verbatim_quote=v.verbatim_quote,
+                additional_quotes=list(getattr(v, "additional_quotes", None) or []),
+                member=getattr(v, "member", None),
+            )
+        else:
+            sub = StepFieldResult(
+                status="extracted",
+                value=v.value,
+                verbatim_quote=v.verbatim_quote,
+                additional_quotes=list(getattr(v, "additional_quotes", None) or []),
+            )
         pf, sub_diag, _ = _process_field(
             field_id,
             dotted,
@@ -1080,14 +1503,36 @@ def _process_varied(
             dropped += 1
             first_gap = first_gap or pf
             if sub_diag is not None:
-                note(sub_diag.failure_reason, v.value, v.verbatim_quote, v.applies_to)
+                note(
+                    sub_diag.failure_reason,
+                    v.value,
+                    v.verbatim_quote,
+                    v.applies_to,
+                    sub_diag.raw_member,
+                )
             continue
+        if sub_diag is not None:  # a member that was not taken (D4): the variant is kept
+            first_noted = first_noted or (
+                sub_diag.failure_reason,
+                v.value,
+                v.verbatim_quote,
+                v.applies_to,
+                sub_diag.raw_member,
+            )
+            kept_notes.extend(
+                (v.applies_to.strip(), words, reason)
+                for _part, words, reason in sub_diag.member_notes
+            )
         seen.add(key)
         ext = pf.extraction
         verified, at_spans = _applies_to_located(v.applies_to, ext, v, text)
         if not verified:
             note(
-                APPLIES_TO_UNVERIFIED, v.value, v.applies_to_quote or v.verbatim_quote, v.applies_to
+                APPLIES_TO_UNVERIFIED,
+                v.value,
+                v.applies_to_quote or v.verbatim_quote,
+                v.applies_to,
+                wrote(v),
             )
         variants.append(
             Variant[t](
@@ -1102,6 +1547,13 @@ def _process_varied(
         )
     if not variants:
         return first_gap or _missing_pf(field_id, t, "varied_no_variant_checked"), diag, None
+    if diag is None and first_noted is not None:
+        reason, noted_value, noted_quote, part, member = first_noted
+        diag = ExtractionDiagnostic(
+            f"{dotted}[{part}]", reason, noted_value, noted_quote, raw_member=member
+        )
+    if diag is not None and kept_notes:
+        diag = dataclasses.replace(diag, member_notes=tuple(kept_notes))
     return (
         ProvenancedField[t](
             field_id=field_id,
@@ -1481,17 +1933,13 @@ def _resolve_term(
         return SpecifiedTerm(verbatim=verbatim, resolved=by_rule[0], resolution="resolved")
     if synonyms is not None:
         syns, under = synonyms
-        res = resolve_to_literal(verbatim, syns, under, None)
-        blocked = bool(
-            rules
-            and res.status == "resolved"
-            and any(rule_hits(p, verbatim) for p in rules.block.get(res.resolved or "", ()))
-        )
-        # D2b (2026-11-25): a member the rules find named in the term (an SPM release) stands
-        # beside the member the table returned, so the term names two and keeps its words
-        if res.status == "resolved" and rules_name(dotted or "", verbatim) - {res.resolved}:
-            blocked = True
-        if res.status == "resolved" and not blocked:
+        # The table's reading, and what keeps its member from the term (table_reading): a block
+        # of the field; D2b (2026-11-25), a member the rules find named in the term (an SPM
+        # release) beside the one the table returned, so the term names two; D4 (2026-11-26,
+        # C12), an alias that resolves only as the whole wording ("SPM") inside a longer one
+        # ("CONN toolbox (SPM)"). In each case the term keeps its words.
+        res, stopped = table_reading(dotted or "", verbatim, syns, under)
+        if res.status == "resolved" and stopped is None:
             return SpecifiedTerm(verbatim=verbatim, resolved=res.resolved, resolution="resolved")
         if res.status == "underspecified":
             return SpecifiedTerm(verbatim=verbatim, resolved=None, resolution="underspecified")
@@ -1890,15 +2338,14 @@ def _assemble(
 
     brain_extraction = _build("brain_extraction", BrainExtraction)
     segmentation = _build("segmentation", Segmentation)
-    spatial = SpatialNormalization(
+    # D4 (2026-11-26, B2): the method and the warp come from call S, as every coverage field
+    # does (untargeted where the calls were not made); the target space and the resolution stay
+    # with the shared call
+    spatial = _build(
+        "spatial_normalization",
+        SpatialNormalization,
         target_space=pf["target_space"],
         resolution_mm=pf["resolution_mm"],
-        # schema 0.8.0: the two fields are terms now; no call asks for them yet
-        method=_missing_pf("method", SpecifiedTerm[SpatialNormalizationMethod], untargeted),
-        warp=_missing_pf("warp", SpecifiedTerm[WarpType], untargeted),
-        transform_type=_missing_pf("transform_type", str, untargeted),
-        interpolation=_missing_pf("interpolation", str, untargeted),
-        regularization=_missing_pf("regularization", str, untargeted),
     )
     surface = SurfaceProjection(
         target_surface=pf["target_surface"],
@@ -2563,11 +3010,12 @@ def _extract_from_prompt(
             diagnostics.append(diag)
         if deferral is not None:
             deferrals.append(deferral)
-        # Capture the raw LLM value on SUCCESS. A clean success is exactly when
+        # Capture the raw LLM value on SUCCESS. A success is exactly when
         # _process_field returned an Extracted arm (the only path that does); every
         # failure returns MissingFromPaper + a diagnostic, deferrals return
-        # DeferredToCitation. The isinstance check both signals success and narrows
-        # the extraction union so .value is well-typed.
+        # DeferredToCitation. Since D4 (2026-11-26) an Extracted arm may come with a
+        # diagnostic too: the note of a model's member that was not taken. The isinstance
+        # check both signals success and narrows the extraction union so .value is well-typed.
         if resolutions is not None and isinstance(field_pf.extraction, Extracted):
             matched_alias = None
             if literal_type is not None:
@@ -2914,7 +3362,14 @@ def extract(
         from extractor_mvp.verifier import run_verifier
 
         checked = run_verifier(
-            parsed_paper, preprocessing, model, client=client, text=verifier_text
+            parsed_paper,
+            preprocessing,
+            model,
+            client=client,
+            text=verifier_text,
+            # D4 (C7): a value whose member the member check did not take is kept in the
+            # paper's words and flagged for the checking pass
+            notes=member_notes(diagnostics),
         )
         # pre-rerun item 2 (2026-11-11): a MISSED or WRONG verdict with a value and a sentence that
         # passes the extraction's own checks fills a field left without a value (checker_supplied)

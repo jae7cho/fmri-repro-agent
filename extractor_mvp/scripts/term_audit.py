@@ -2,7 +2,7 @@
 """The standing audit of the vocabulary terms in stored records, no model call (B12 of
 DESIGN_prompt_schema_2026-11; the audits of 2026-11-24 and D1 made standing).
 
-Run it after every extraction run, before scoring. For the 39 vocabulary fields it reports:
+Run it after every extraction run, before scoring. For the 41 vocabulary fields it reports:
 
 1. **The table self-check.** Every alias, given as the wording, must resolve to its own member.
    D1 found 15 of 448 that did not; ``tests/test_resolver_d2b.py`` holds the same check as a test.
@@ -10,18 +10,30 @@ Run it after every extraction run, before scoring. For the 39 vocabulary fields 
    in. A wording that resolves differently from one paper to the next has one row per member,
    and a row of its own where the member is the model's and not the table's (below).
    Flags: ``token`` (a bare member token, so the model's mapping and not the paper's words),
-   ``partial`` (resolved through an alias that covers only part of the wording), ``by rule`` (a
-   field rule chose the member, not an alias alone), ``completed`` (a list item that borrowed the
+   ``partial`` (resolved through an alias that covers only part of the wording; not an alias
+   that resolves only as the whole wording and is one, in its frame: "the SPM software"),
+   ``by rule`` (a field rule chose the member, not an alias alone: asked first, so "SPM 12" is
+   by rule as "SPM12" is), ``completed`` (a list item that borrowed the
    head noun of the next item), ``sent elsewhere`` (a member token a dated ruling, or the detrend
    field's highest-order rule, resolves to another member), ``stale`` (the stored member differs
    from today's), ``the model's member`` (schema 0.8.0: the stored member is the model's reading
    of the words, ``model_mapped``, and the table resolves them to nothing; the row is an alias
-   candidate) and ``the model read`` (the table resolves such words to another member). A term
+   candidate), ``the model read`` (the table resolves such words to another member) and
+   ``kept by the member check`` (D4, 2026-11-26: the stored term holds no member although the
+   table reads one for its words, because the model read another or none; the record's
+   diagnostics say so, the term is left as stored and is neither stale nor an unresolved
+   wording). A term
    stored as ``other`` that is not ``model_mapped`` keeps that member: its "other (phrase)"
    wrapper is not in the record. The detrend field is resolved as the extractor resolves it: the
-   term, then the highest order its quote names, for an extracted value. Since D2c that includes
+   term, then the highest order its quote names, for an extracted value (since D4, for a term
+   whose member is the model's reading and whose words the table does not read, the rule is
+   asked about that member, as the extractor asked it). Since D2c that includes
    a value the checking pass supplied, when it resolved to an order (a supplied term that
-   resolved to nothing, and a part of a varied value, do not go through that step).
+   resolved to nothing, and a part of a varied value, do not go through that step). Since D4
+   a term the member check left without a member, where the record says the rule was
+   withheld, is left as stored. One from which only the rule was withheld (no note kept it
+   against the table) is listed in section 3; one kept against the table as well has the
+   flag above in section 2.
 3. **Unresolved wordings by how often they recur across papers.** A wording that recurs is the
    signal to add a member or an alias, as a dated change with tests. Aliases are not guessed ahead
    of the papers.
@@ -61,10 +73,15 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from extractor_mvp import extractor as ex
-from extractor_mvp.coverage_extractor import _DETREND_ORDER, detrend_highest_order
+from extractor_mvp.coverage_extractor import (
+    _DETREND_ORDER,
+    DETREND_RULE_WITHHELD,
+    detrend_highest_order,
+)
 from extractor_mvp.coverage_fields import (
     COVERAGE_SPECS,
     TERM_RULES,
+    alias_is_whole_wording,
     resolve_shared,
     rule_hits,
     rules_name,
@@ -90,7 +107,7 @@ def is_held_out(paper: str) -> bool:
 
 @dataclasses.dataclass(frozen=True)
 class Field:
-    """One vocabulary field: 35 are resolved by ``extractor._resolve_term`` (the coverage calls),
+    """One vocabulary field: 37 are resolved by ``extractor._resolve_term`` (the coverage calls),
     4 by ``coverage_fields.resolve_shared`` with the exact-member fallback (the shared call)."""
 
     dotted: str
@@ -244,11 +261,87 @@ class Value:
     rule_quote: str | None
     #: (member, resolution) of each item today
     now: tuple[tuple[str | None, str], ...]
+    #: per item: the note after which the member check of D4 kept it in the paper's words
+    #: against the table (:data:`KEPT_AGAINST_TABLE`), or None
+    kept: tuple[str | None, ...] = ()
+
+
+#: The reasons of the notes the member check of D4 leaves on a kept value (extractor.MODEL_MEMBER_*).
+MEMBER_NOTES = (
+    "model_member_differs",
+    "model_member_blocked",
+    "model_member_on_family_term",
+    "model_member_gated",
+    "model_member_not_listed",
+    "model_members_not_aligned",
+)
+#: The one after which the stored term holds no member AGAINST the alias table: the table reads
+#: a member for the words, and the model read another or none. Reading the words again with
+#: today's table would write back the member the extraction refused (the review of D4), so
+#: this script and reresolve_terms.py leave such a term as stored. After every other note the
+#: stored term is the table's own reading, and is read again like any other.
+KEPT_AGAINST_TABLE = ("model_member_differs",)
+
+
+def _model_member(note: str, raw_member: str, part: str) -> str:
+    """The member the model gave the item a note speaks of. The note names it: before "!=" for
+    a difference, after the colon otherwise. A list whose members do not match its items has
+    no member per item: the whole string the model wrote is shown for an extracted value, and
+    nothing for a part of a varied one: the field's one diagnostic keeps what one part wrote
+    (the part of its own event), which need not be the part this note is about."""
+    base, _, detail = note.partition(":")
+    if base == "model_members_not_aligned":
+        return "" if part else raw_member
+    return detail.partition("!=")[0] if base == "model_member_differs" else detail
+
+
+@dataclasses.dataclass(frozen=True)
+class MemberCheck:
+    """What the member check of D4 left in one record's diagnostics."""
+
+    #: (dotted field, the part of a varied field or "", the item's words) -> the note, for each
+    #: term kept against the table
+    kept: dict[tuple[str, str, str], str]
+    #: the fields whose highest-order rule was withheld (coverage_extractor.DETREND_RULE_WITHHELD):
+    #: the member check left the extracted term without a member and the rule gave it none.
+    #: Both scripts leave such a term as stored. Read again, a term that today's table resolves
+    #: would be raised by the very rule the record says was withheld (the review of D4)
+    withheld: frozenset[str]
+    #: every note: (dotted field, the item's words, the member the note names for the item
+    #: (:func:`_model_member`), the note)
+    notes: tuple[tuple[str, str, str, str], ...]
+
+
+def member_check(record: dict[str, Any]) -> MemberCheck:
+    kept: dict[tuple[str, str, str], str] = {}
+    withheld: set[str] = set()
+    notes: list[tuple[str, str, str, str]] = []
+    # the diagnostics that stand beside the steps: at the top of a record, or under
+    # extraction_json in the older nested shape both scripts still read (there, a list at the
+    # top is read only where the nested one is empty)
+    holder = record if "preprocessing" in record else (record.get("extraction_json") or {})
+    for diag in holder.get("diagnostics") or record.get("diagnostics") or []:
+        if not isinstance(diag, dict):
+            continue
+        dotted = str(diag.get("field") or "").split("[", 1)[0]
+        if str(diag.get("failure_reason") or "").split(":", 1)[0] == DETREND_RULE_WITHHELD:
+            withheld.add(dotted)
+        for entry in diag.get("member_notes") or []:
+            part, words, note = (str(x) for x in entry)
+            base = note.split(":", 1)[0]
+            if base not in MEMBER_NOTES:
+                continue
+            member = _model_member(note, str(diag.get("raw_member") or ""), part)
+            notes.append((dotted, words, member, note))
+            if base in KEPT_AGAINST_TABLE:
+                kept[(dotted, part, words)] = note
+    return MemberCheck(kept, frozenset(withheld), tuple(notes))
 
 
 def iter_values(record: dict[str, Any], paper: str) -> Iterator[Value]:
     fields = vocabulary()
     held = is_held_out(paper)
+    check = member_check(record)
     holder = record if "preprocessing" in record else (record.get("extraction_json") or {})
     for step in ((holder.get("preprocessing") or {}).get("steps")) or []:
         kind = step.get("kind")
@@ -261,9 +354,9 @@ def iter_values(record: dict[str, Any], paper: str) -> Iterator[Value]:
             if field is None or not isinstance(pf, dict):
                 continue
             ext = pf.get("extraction") or {}
-            groups = [(ext.get("value"), ext.get("spans") or [], False)]
+            groups = [(ext.get("value"), ext.get("spans") or [], "")]
             groups += [
-                (v.get("value"), v.get("spans") or [], True)
+                (v.get("value"), v.get("spans") or [], str(v.get("applies_to") or "").strip())
                 for v in ext.get("variants") or []
                 if isinstance(v, dict)
             ]
@@ -276,32 +369,103 @@ def iter_values(record: dict[str, Any], paper: str) -> Iterator[Value]:
                     ),
                     spans,
                     is_part,
+                    part,
                 )
-                for value, spans, is_part in groups
+                for (value, spans, part), is_part in zip(
+                    groups, [False] + [True] * (len(groups) - 1), strict=True
+                )
             ]
             read = []
-            for items, spans, is_part in parts:
+            for items, spans, is_part, part in parts:
                 if not items:
                     continue
+                # the rule only raises an order for a value the checking pass supplied, and
+                # on a field whose record says the rule was withheld
+                supplied = bool(ext.get("checker_supplied"))
                 value_context = context
                 if value_context is None and field.shared:
                     value_context = gated_value(field, items[0].get("resolved"))
+                # D4: a term kept against the table holds no member to tell the number the
+                # table read it with, and its note names the member the table read. The
+                # extraction's own kept term is read with the first of these under which
+                # today's table still reads that member: what the record holds (its intensity
+                # value, or no number where it holds none: the model's value failed its own
+                # check, or the model gave none); the number that member's aliases are tied
+                # to (the record may hold another, one the checking pass supplied); no number
+                # (an alias tied to no number). Where the table reads that member under none
+                # of them (a later table), the number stays what the record holds, and the
+                # term is a kept one only if the table reads a member for it there. The
+                # reviews of D4's ninth to eleventh build: read with no number, with a
+                # supplied one, or with the member's number in place of the record's own,
+                # such a term was listed as an unresolved wording beside its own note
+                first = str(items[0]["verbatim"])
+                note = check.kept.get((field.dotted, part, first))
+                if field.shared and note is not None and not supplied:
+                    if items[0].get("resolved") is None:
+                        named = note.rpartition("!=")[2]
+                        for number in (context, gated_value(field, named), None):
+                            if resolve(field, [first], number)[0][0] == named:
+                                value_context = number
+                                break
                 # the quote the detrend rule reads: see resolve()
                 rule_quote = None if is_part else " ".join(str(s.get("text", "")) for s in spans)
-                supplied = bool(ext.get("checker_supplied"))
+                # the extraction's own term, from which the member check of D4 withheld the
+                # rule (DETREND_RULE_WITHHELD): left as stored where it holds no member
+                withheld = field.dotted in check.withheld and not supplied and not is_part
+                raise_only = supplied or field.dotted in check.withheld
                 words = [str(it["verbatim"]) for it in items]
-                now = tuple(resolve(field, words, value_context, rule_quote, supplied))
-                if supplied and len(now) == 1 and now[0][0] is None:
+                today = resolve(field, words, value_context, rule_quote, raise_only)
+                # D4: a detrend term whose member is the model's reading. The extractor asked
+                # the highest-order rule about the model's member (a member the rule raises is
+                # recorded as resolved, and ``none`` is left alone), so the rule is asked the
+                # same way here, where the table alone still reads nothing for the words.
+                # Asked about the table's empty reading, it gave such a term an order that
+                # neither the extraction nor reresolve_terms.py gives (the review of D4's
+                # eighth build: a stored ``none`` shown as quadratic)
+                model_s = items[0].get("resolved") if len(items) == 1 else None
+                if (
+                    field.dotted == DETREND
+                    and rule_quote is not None
+                    and model_s in _DETREND_ORDER
+                    and items[0].get("resolution") == "model_mapped"
+                ):
+                    table_alone = resolve(field, words, value_context)
+                    if table_alone[0][0] is None:
+                        raised = detrend_highest_order(str(model_s), rule_quote)
+                        today = table_alone if raised == model_s else [(raised, "resolved")]
+                # a kept term holds no member, and is the extraction's own: a value the
+                # checking pass supplied was never before the member check, and an item that
+                # has a member is not the one a note about the same words speaks of. Nor is
+                # an item the table reads no member for: a note names its item by its words,
+                # and the same words may stand twice in a list, read as a member only where
+                # they borrow the next item's noun ("white" before "gray matter")
+                kept = tuple(
+                    check.kept.get((field.dotted, part, w))
+                    if it.get("resolved") is None and not supplied and member is not None
+                    else None
+                    for it, w, (member, _status) in zip(items, words, today, strict=True)
+                )
+                left_as_stored = [
+                    note is not None or (withheld and it.get("resolved") is None)
+                    for it, note in zip(items, kept, strict=True)
+                ]
+                now = tuple(
+                    (it.get("resolved"), str(it.get("resolution") or "unrecognized"))
+                    if stored
+                    else read_now
+                    for it, stored, read_now in zip(items, left_as_stored, today, strict=True)
+                )
+                if raise_only and len(now) == 1 and now[0][0] is None:
                     rule_quote = None  # the rule did not read this value: see resolve()
-                read.append((items, spans, value_context, rule_quote, now))
+                read.append((items, spans, value_context, rule_quote, now, kept))
             returned = frozenset(
                 [str(it["resolved"]) for items, *_ in read for it in items if it.get("resolved")]
-                + [m for *_, now in read for m, _resolution in now if m]
+                + [m for *_, now, _kept in read for m, _resolution in now if m]
             )
-            for items, spans, value_context, rule_quote, now in read:
+            for items, spans, value_context, rule_quote, now, kept in read:
                 quote = quote_in_text_order(spans)
                 yield Value(
-                    paper, held, field, items, quote, value_context, returned, rule_quote, now
+                    paper, held, field, items, quote, value_context, returned, rule_quote, now, kept
                 )
 
 
@@ -354,6 +518,20 @@ class Audit:
     trace: dict[str, Counter[str]] = dataclasses.field(default_factory=lambda: defaultdict(Counter))
     #: token values whose member has no alias in the quote, or a competing one: non-held-out
     trace_cases: list[tuple[str, str, str, str, str]] = dataclasses.field(default_factory=list)
+    #: D4 (2026-11-26, C7): (dotted, the item's words, the member the note names for the
+    #: item, the note) -> papers, for a kept value whose member was not taken
+    #: (:data:`MEMBER_NOTES`). Read from the record's diagnostics; non-held-out. One row per
+    #: key: the same note on the same words in two papers, or in two parts of one field, is one
+    #: row.
+    member_notes: dict[tuple[str, str, str, str], set[str]] = dataclasses.field(
+        default_factory=lambda: defaultdict(set)
+    )
+    #: (dotted, wording, None) -> the same row as ``wordings``, for a term the member check
+    #: kept in the paper's words against the table (:data:`KEPT_AGAINST_TABLE`). Kept apart:
+    #: the table reads these words, so the row is no unresolved wording (section 3).
+    kept_wordings: dict[tuple[str, str, str | None], dict[str, Any]] = dataclasses.field(
+        default_factory=dict
+    )
     held_out: Counter[str] = dataclasses.field(default_factory=Counter)
 
 
@@ -365,10 +543,18 @@ def flags(field: Field, wording: str, member: str | None, alone: str | None) -> 
         return []
     if alone != member:
         return ["completed"]
+    # D4 (C12): a rule that resolves the wording is asked first. "SPM 12" holds the bare alias
+    # "SPM", which the table would match, and is resolved by the release rule as "SPM12" is.
+    if not field.shared and member in rules_resolve(field.dotted, wording)[:1]:
+        return ["by rule"]
     table = resolve_to_literal(wording, field.synonyms, field.underspecified)
     if not field.shared and table.resolved != member:
         return ["by rule"]
-    return [] if whole_alias(field, member, wording) else ["partial"]
+    # an alias that resolves only as the whole wording is the whole wording here, in its frame
+    # ("the SPM software"): no part of a longer wording resolved it
+    if whole_alias(field, member, wording) or alias_is_whole_wording(field.dotted, member, wording):
+        return []
+    return ["partial"]
 
 
 def audit(dirs: list[Path]) -> Audit:
@@ -377,11 +563,16 @@ def audit(dirs: list[Path]) -> Audit:
         for f in sorted((d / "papers").glob("*.json")):
             record = json.loads(f.read_text(encoding="utf-8"))
             a.records += 1
+            for key in member_check(record).notes:
+                if is_held_out(f.stem):
+                    a.held_out["member notes"] += 1
+                else:
+                    a.member_notes[key].add(f.stem)
             for v in iter_values(record, f.stem):
                 words = [str(it["verbatim"]) for it in v.items]
                 in_quote = members_in_quote(v.field, v.quote, v.value_context)
-                for it, word, (resolved_now, resolution_now) in zip(
-                    v.items, words, v.now, strict=True
+                for it, word, (resolved_now, resolution_now), kept_note in zip(
+                    v.items, words, v.now, v.kept, strict=True
                 ):
                     member, resolution = resolved_now, resolution_now
                     stored = it.get("resolved")
@@ -422,7 +613,9 @@ def audit(dirs: list[Path]) -> Audit:
                     if v.held_out:
                         a.held_out["terms"] += 1
                         a.held_out["tokens"] += is_token
-                        a.held_out["unresolved"] += member is None
+                        a.held_out["unresolved"] += member is None and kept_note is None
+                        if kept_note is not None:
+                            a.held_out["kept"] += 1
                         if category:
                             a.held_out[category] += 1
                         continue
@@ -430,14 +623,19 @@ def audit(dirs: list[Path]) -> Audit:
                     # One row would take its flags from whichever paper was read first (the
                     # fifth review), so the model's member has a table of its own.
                     rows = a.model_wordings if by_model else a.wordings
+                    row_flags = (
+                        ["the model's member"] if by_model else flags(v.field, word, member, alone)
+                    )
+                    if kept_note is not None:
+                        # the member check of D4 kept the words against the table: the row says
+                        # so and is no unresolved wording
+                        rows, row_flags = a.kept_wordings, ["kept by the member check"]
                     row = rows.setdefault(
                         (v.field.dotted, word, member),
                         {
                             "papers": set(),
                             "resolution": resolution,
-                            "flags": ["the model's member"]
-                            if by_model
-                            else flags(v.field, word, member, alone),
+                            "flags": row_flags,
                             "stale": set(),
                             "model": set(),
                         },
@@ -483,7 +681,11 @@ def render(a: Audit, dirs: list[Path], quotes: bool = False) -> str:
     by_field: dict[str, list[tuple[str, str | None, dict[str, Any]]]] = defaultdict(list)
     # the table's rows, then the model's: the sort below is stable, so where the same words stand
     # under the same member in as many papers, the table's row comes first (more papers come first)
-    for (dotted, wording, member), row in [*a.wordings.items(), *a.model_wordings.items()]:
+    for (dotted, wording, member), row in [
+        *a.wordings.items(),
+        *a.model_wordings.items(),
+        *a.kept_wordings.items(),
+    ]:
         by_field[dotted].append((wording, member, row))
     for dotted in sorted(by_field):
         lines += [
@@ -550,14 +752,47 @@ def render(a: Audit, dirs: list[Path], quotes: bool = False) -> str:
     for dotted, paper, token, category, quote in sorted(a.trace_cases):
         tail = f" {_cell(quote, 220)} |" if quotes else ""
         lines.append(f"| {dotted} | {paper} | {token} | {category} |{tail}")
+    lines += [
+        "",
+        "## 5. The model's member against the table",
+        "",
+        "Since D4 (2026-11-26) the model returns the paper's words and the member it reads them",
+        "as. A kept value whose member was not taken has a note on its record, one per item:",
+        "",
+        "- `model_member_differs`: the table reads another member, or a member where the model",
+        "  read none;",
+        "- `model_member_blocked`: a rule of the field keeps the member off the words;",
+        "- `model_member_on_family_term`: the words are a family term;",
+        "- `model_member_gated`: the number the member stands for is neither the intensity",
+        "  value read beside it nor in the words in digits;",
+        "- `model_member_not_listed`: the member is not one of the field's;",
+        "- `model_members_not_aligned`: a list's members do not match its items.",
+        "",
+        "After `model_member_differs` the stored term holds no member although the table reads",
+        "one. It is left as stored here and by reresolve_terms.py (flag `kept by the member",
+        "check` in section 2). The model's member is the one the note names for the item. A",
+        "list whose members do not match its items has no member per item, and its row no",
+        "wording: the whole string the model wrote is shown for an extracted value, and nothing",
+        "for a part of a varied one. A row is one field, wording, member and note, with the",
+        "papers that hold it. Records drawn before D4 hold none.",
+        "",
+        "| field | the paper's words | the model's member | note | papers |",
+        "|---|---|---|---|---|",
+    ]
+    for (dotted, words, member, note), papers in sorted(
+        a.member_notes.items(), key=lambda x: (-len(x[1]), x[0])
+    ):
+        shown = ", ".join(sorted(papers)[:4]) + (" ..." if len(papers) > 4 else "")
+        lines.append(f"| {dotted} | {_cell(words)} | {_cell(member)} | {_cell(note)} | {shown} |")
     h = a.held_out
     lines += [
         "",
-        "## 5. Held-out papers, counts only",
+        "## 6. Held-out papers, counts only",
         "",
         f"Terms {h['terms']}; bare tokens {h['tokens']}; unresolved today {h['unresolved']}; "
         f"tokens in quote {h['in quote']}, competing {h['competing']}, "
-        f"not in quote {h['not in quote']}.",
+        f"not in quote {h['not in quote']}; notes on the model's member {h['member notes']}; "
+        f"kept by the member check {h['kept']}.",
     ]
     return "\n".join(lines) + "\n"
 

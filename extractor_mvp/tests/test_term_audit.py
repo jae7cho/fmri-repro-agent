@@ -46,9 +46,10 @@ def test_the_tables_pass_their_self_check() -> None:
     assert checked >= 448 and failures == []
 
 
-def test_the_vocabulary_is_35_coverage_fields_and_4_shared() -> None:
+def test_the_vocabulary_is_37_coverage_fields_and_4_shared() -> None:
+    # 35 until D4 (2026-11-26, B2) added the method and the warp of spatial normalization
     fields = ta.vocabulary().values()
-    assert sum(not f.shared for f in fields) == 35 and sum(f.shared for f in fields) == 4
+    assert sum(not f.shared for f in fields) == 37 and sum(f.shared for f in fields) == 4
 
 
 def test_spans_are_joined_in_text_order_not_stored_order() -> None:
@@ -640,10 +641,106 @@ def test_the_command_writes_the_report(tmp_path: Path) -> None:
         "## 2. Stored wordings",
         "## 3. Unresolved",
         "## 4. Token trace",
-        "## 5. Held-out",
+        "## 5. The model's member against the table",
+        "## 6. Held-out",
     ):
         assert heading in text
     assert "Not resolving to their own member: 0." in text
+
+
+def test_the_audit_lists_a_model_s_member_that_was_not_taken(tmp_path: Path) -> None:
+    """D4 (2026-11-26, the author's ruling C7): "listed by B12". The notes are read from the
+    record's diagnostics, one per item (``member_notes``); a held-out paper's are counted and
+    never shown. The model's member is the one the note names, so the same item's note in two
+    papers is one row, whatever else the model wrote there."""
+    field = "brain_extraction.method"
+    differs = "model_member_differs:other!=bet"
+    step = _step("brain_extraction", method=(_term("ROBEX (not BET)", None), []))
+    note = {
+        "field": field,
+        "failure_reason": differs,
+        "raw_value": "ROBEX (not BET)",
+        "raw_quote": "ROBEX (not BET) was used.",
+        "raw_member": "other",
+        "member_notes": [["", "ROBEX (not BET)", differs]],
+    }
+    other = {"field": "scrub.threshold", "failure_reason": "value_not_numeric", "raw_value": "x"}
+    part = {
+        **note,
+        "field": f"{field}[all]",
+        "failure_reason": "varied_variant_applies_to_all",
+        "member_notes": [
+            ["rest data", "ROBEX (not BET)", differs],
+            ["task data", "MNI", "model_member_on_family_term:MNI152NLin6Asym"],
+            ["task data", "", "model_members_not_aligned:2!=3"],
+            ["task data", "x", "a reason that is no note of the member check"],
+        ],
+    }
+    for paper in ("paper_a", "paper_b", "liu_2005"):
+        _write(tmp_path, paper, step)
+        f = tmp_path / "papers" / f"{paper}.json"
+        record = json.loads(f.read_text(encoding="utf-8"))
+        record["diagnostics"] = [part if paper == "paper_b" else note, other]
+        f.write_text(json.dumps(record), encoding="utf-8")
+    a = ta.audit([tmp_path])
+    family = "model_member_on_family_term:MNI152NLin6Asym"
+    assert dict(a.member_notes) == {
+        (field, "ROBEX (not BET)", "other", differs): {"paper_a", "paper_b"},
+        (field, "MNI", "MNI152NLin6Asym", family): {"paper_b"},
+        # no member per item, and the diagnostic keeps what another part wrote: nothing shown
+        (field, "", "", "model_members_not_aligned:2!=3"): {"paper_b"},
+    }
+    assert a.held_out["member notes"] == 1
+    text = ta.render(a, [tmp_path])
+    assert f"| {field} | ROBEX (not BET) | other | {differs} | paper_a, paper_b |" in text
+    assert f"| {field} | MNI | MNI152NLin6Asym | {family} | paper_b |" in text
+    assert "notes on the model's member 1; kept by the member check 1." in text
+    assert "liu_2005" not in text
+    # the extracted value of paper_a is kept against the table: its own table, its flag, and
+    # no "stale"; paper_b's note is a part's, and its extracted value is read again
+    assert a.kept_wordings[(field, "ROBEX (not BET)", None)]["papers"] == {"paper_a"}
+    assert "| ROBEX (not BET) | (unrecognized) | 1 | kept by the member check |" in text
+    # the six notes, by name: the report explains each, and lists a record's whichever it is
+    names = (
+        "model_member_differs",
+        "model_member_blocked",
+        "model_member_on_family_term",
+        "model_member_gated",
+        "model_member_not_listed",
+        "model_members_not_aligned",
+    )
+    assert names == ta.MEMBER_NOTES
+    for name in names:
+        assert f"`{name}`" in text
+    for note, member in (
+        ("model_member_blocked:rigid", "rigid"),
+        ("model_member_gated:fsl_grand_mean_10000", "fsl_grand_mean_10000"),
+        ("model_member_not_listed:bbr", "bbr"),
+    ):
+        one = {"field": field, "failure_reason": note, "member_notes": [["", "w", note]]}
+        f = tmp_path / "papers" / "paper_a.json"
+        record = json.loads(f.read_text(encoding="utf-8"))
+        record["diagnostics"] = [one]
+        f.write_text(json.dumps(record), encoding="utf-8")
+        listed = ta.render(ta.audit([tmp_path]), [tmp_path])
+        assert f"| {field} | w | {member} | {note} | paper_a |" in listed, note
+
+
+def test_the_flags_read_the_whole_wording_rules_of_c12() -> None:
+    """D4 (C12): "SPM 12" is resolved by the release rule, as "SPM12" is, and "the SPM software"
+    because the alias is the whole wording in its frame. Neither is resolved through part of
+    its wording, which is what "partial" says. Until the review of D4 both carried that flag."""
+    field = ta.vocabulary()[("coregistration", "method")]
+
+    def flags(wording: str) -> list[str]:
+        member = ta.resolve(field, [wording])[0][0]
+        return ta.flags(field, wording, member, member)
+
+    assert flags("SPM12") == ["by rule"] and flags("SPM 12") == ["by rule"]
+    assert flags("the SPM software") == [] and flags("SPM") == []
+    assert flags("SPM coregister") == []  # an alias that is the whole wording, as before
+    assert flags("FLIRT with 6 DOF") == ["partial"]  # control: part of the wording
+    assert flags("CONN toolbox (SPM)") == []  # unresolved: nothing to flag
 
 
 def test_the_report_shows_a_failed_alias_and_cuts_long_cells(tmp_path: Path, monkeypatch) -> None:

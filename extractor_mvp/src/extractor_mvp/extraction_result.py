@@ -114,3 +114,42 @@ class StepFieldResult(FieldExtractionResult):
         elif self.variants:
             raise ValueError("variants are set only with status='varied'.")
         return self
+
+
+#: 2026-11-26 (DESIGN_prompt_schema_2026-11 D4, the author's ruling C7): what the model writes in
+#: ``member`` when it reads the paper's words as none of the field's members. A member is never
+#: named so: "none" is a member of three fields.
+NO_MEMBER = "-"
+
+
+class TermVariantResult(VariantResult):
+    """One part's value for a field that has a list of members. value = the paper's own words for
+    it, copied from the quote; member = the listed member those words mean, written exactly as
+    listed, or "-" when none of the listed members fits. A list field gives one member per item
+    of value, in the same order, separated by semicolons."""
+
+    member: str | None = None
+
+
+class TermFieldResult(StepFieldResult):
+    """A field that has a list of members. With status "extracted": value = the paper's own words
+    for it, copied from the quote; member = the listed member those words mean, written exactly
+    as listed, or "-" when none of the listed members fits. A list field gives one member per
+    item of value, in the same order, separated by semicolons."""
+
+    # The two docstrings above are sent to the model: instructor puts a nested class's docstring
+    # into the request schema as its description. No validator reads ``member`` (the ruling of
+    # 2026-10-29: a rule about one field must never be able to remove a paper's report); it is
+    # checked against the alias table after the call (extractor._checked_term).
+    member: str | None = None
+    variants: list[TermVariantResult] = []  # type: ignore[assignment]
+
+    @model_validator(mode="before")
+    @classmethod
+    def _an_answer_without_the_slot(cls, data: Any) -> Any:
+        """An answer of an older shape (a stub, a fixture) is read as its fields, as
+        :class:`StepFieldResult` reads a three-state one: it has no member. Adds nothing to the
+        JSON schema."""
+        if isinstance(data, FieldExtractionResult) and not isinstance(data, TermFieldResult):
+            return data.model_dump()
+        return data

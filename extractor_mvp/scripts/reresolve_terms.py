@@ -4,12 +4,18 @@
 
 A stored record keeps the member its term was resolved to when it was extracted. After a resolver
 change (the whole-word alias rule, the field rules in ``coverage_fields.TERM_RULES``, the longer
-alias winning) the stored member and the current code disagree. For every vocabulary field (the 35
-coverage fields and, since D2b, the 4 fields of the shared call; single terms and term lists,
-extracted or varied), this re-runs the resolver on the stored paper's words and writes the record,
+alias winning) the stored member and the current code disagree. For every vocabulary field (the 37
+coverage fields, 35 until D4, and, since D2b, the 4 fields of the shared call; single terms and
+term lists, extracted or varied), this re-runs the resolver on the stored paper's words and writes the record,
 otherwise unchanged, to ``--out``. The paper's words are never changed; only ``resolved`` and
 ``resolution`` are. A term stored as ``other`` is left as stored (its "other (phrase)" wrapper is
 not in the record). Never writes into ``--in``.
+
+Also left as stored: a member that is the model's reading of the words (``model_mapped``, schema
+0.8.0), and, since D4 (2026-11-26), a term the member check kept in the paper's words against
+the table. The table reads a member for such words, and the extraction refused it because the
+model read another member or none. The record's diagnostics say so
+(``term_audit.KEPT_AGAINST_TABLE``). Read again, the words would take the refused member back.
 
 A list is re-resolved as ``extractor._resolve_term_list`` resolves it: each stored item alone,
 then a coordination that shares its head noun ("white" beside "gray matter"). The stored items are
@@ -25,8 +31,9 @@ highest order its quote names (coverage_extractor's rule of 2026-10-28), for an 
 Since D2c (2026-11-25) that includes an order the checking pass supplied: the extractor now runs
 the rule on it too, so a record made before D2c may change here. A supplied term that resolves
 to nothing, and a part of a varied value, do not go through that rule in the extractor, and do
-not here. Until D2b this script re-ran only ``_resolve_term`` and wrote such a value back
-unresolved.
+not here. Since D4 a term the member check left without a member, where the record says the
+rule was withheld (``coverage_extractor.DETREND_RULE_WITHHELD``), is left as stored. Until D2b
+this script re-ran only ``_resolve_term`` and wrote a raised value back unresolved.
 
     uv run python scripts/reresolve_terms.py --in results/arms_2026-11-15/B --out results/arms_2026-11-15/B_reresolved --show
 """
@@ -57,10 +64,16 @@ def _reresolve_value(
     context: float | None,
     rule_quote: str | None = None,
     raise_only: bool = False,
+    kept_words: frozenset[str] = frozenset(),
+    withheld: bool = False,
 ) -> tuple[Any, list[Change]]:
     """The value with every term re-resolved, and the terms that changed. ``rule_quote`` and
     ``raise_only``: see ``term_audit.resolve`` (the detrend field's highest-order rule reads the
-    quote, and only raises an order for a value the checking pass supplied)."""
+    quote, and only raises an order for a value the checking pass supplied, and on a field
+    whose record says the rule was withheld). ``kept_words``:
+    the words of the terms the member check of D4 kept against the table
+    (``term_audit.KEPT_AGAINST_TABLE``). ``withheld``: the record says the highest-order rule
+    was withheld from this value (``term_audit.MemberCheck.withheld``)."""
     items = value if isinstance(value, list) else [value]
     # "other (phrase)" was stored as resolved other with only the phrase kept; the phrase alone
     # cannot show the resolver that the model said "other", so it is left as stored.
@@ -69,19 +82,34 @@ def _reresolve_value(
     # words a member: the audit lists that disagreement, and what to do with it is not this
     # script's to decide. A term marked model_mapped that holds no member is an unresolved term
     # like any other, here and in the audit.
-    kept = [
-        not isinstance(it, dict)
-        or "verbatim" not in it
-        or it.get("resolved") == "other"
-        or (it.get("resolution") == "model_mapped" and it.get("resolved") is not None)
-        for it in items
-    ]
+    #
+    # D4 (2026-11-26): also kept as stored, a term the member check kept in the paper's words
+    # against the table: the table reads a member for the words, and the model read another or
+    # none. Until the review of D4 this script read such words again and wrote the refused
+    # member back, beside the note that says why the record holds none. The stored item must
+    # hold no member: the same words may stand twice in one list, kept once.
+    #
+    # And a detrend term from which the highest-order rule was withheld, where it holds no
+    # member: the member check left it so, and a term that today's table resolves would be
+    # raised by the rule the record says was withheld (the review of D4's fourth build).
     words = [
         str(it["verbatim"]) if isinstance(it, dict) and "verbatim" in it else "" for it in items
     ]
     if context is None and field.shared and isinstance(items[0], dict):
         context = ta.gated_value(field, items[0].get("resolved"))
     now = ta.resolve(field, words, context, rule_quote, raise_only)
+    # A note names its item by its words, and the same words may stand twice in one list,
+    # read as a member only where they borrow the next item's noun: an item is kept against
+    # the table only where today's table reads a member for it (as term_audit.iter_values).
+    kept = [
+        not isinstance(it, dict)
+        or "verbatim" not in it
+        or it.get("resolved") == "other"
+        or (it.get("resolution") == "model_mapped" and it.get("resolved") is not None)
+        or (str(it["verbatim"]) in kept_words and it.get("resolved") is None and member is not None)
+        or (withheld and it.get("resolved") is None)
+        for it, (member, _status) in zip(items, now, strict=True)
+    ]
     changes: list[Change] = []
     out = []
     for it, keep, word, (member, resolution) in zip(items, kept, words, now, strict=True):
@@ -101,6 +129,7 @@ def reresolve_record(record: dict[str, Any], changes: list[Change] | None = None
     counts: Counter[str] = Counter()
     holder = record if "preprocessing" in record else record.get("extraction_json") or {}
     prep = holder.get("preprocessing") or {}
+    check = ta.member_check(record)
     for step in prep.get("steps") or []:
         kind = step.get("kind")
         context = None
@@ -115,17 +144,32 @@ def reresolve_record(record: dict[str, Any], changes: list[Change] | None = None
             # each holder of a value with the quote the detrend rule reads: the extraction's own
             # spans as the extractor joins them (a value the checking pass supplied included,
             # since D2c); none for a part of a varied value
-            holders: list[tuple[dict[str, Any], str | None]] = []
+            holders: list[tuple[dict[str, Any], str | None, str]] = []
             if ext.get("status") == "EXTRACTED":
                 quote = " ".join(str(s.get("text", "")) for s in ext.get("spans") or [])
-                holders.append((ext, quote))
-            holders += [(v, None) for v in ext.get("variants") or [] if isinstance(v, dict)]
+                holders.append((ext, quote, ""))
+            holders += [
+                (v, None, str(v.get("applies_to") or "").strip())
+                for v in ext.get("variants") or []
+                if isinstance(v, dict)
+            ]
+            # the detrend rule only raises an order for a value the checking pass supplied, and
+            # on a field whose record says the rule was withheld; the extraction's own term
+            # from which the member check withheld it is left as stored
             supplied = bool(ext.get("checker_supplied"))
-            for h, rule_quote in holders:
+            raise_only = supplied or field.dotted in check.withheld
+            for h, rule_quote, part in holders:
                 if h.get("value") is None:
                     continue
+                # a value the checking pass supplied was never before the member check
+                kept_words = frozenset(
+                    words
+                    for (dotted, of_part, words) in check.kept
+                    if dotted == field.dotted and of_part == part and not supplied
+                )
+                withheld = field.dotted in check.withheld and not supplied and part == ""
                 h["value"], changed = _reresolve_value(
-                    h["value"], field, context, rule_quote, supplied
+                    h["value"], field, context, rule_quote, raise_only, kept_words, withheld
                 )
                 counts[field.dotted] += len(changed)
                 if changes is not None:

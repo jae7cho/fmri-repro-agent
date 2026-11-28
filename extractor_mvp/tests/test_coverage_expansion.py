@@ -199,6 +199,10 @@ def test_every_field_of_the_thirteen_kinds_is_present_on_an_assembled_record() -
             if name in type(step).STRUCTURAL_FIELDS:
                 continue
             assert getattr(step, name) is not None, (kind, name)
+        if kind == "spatial_normalization":
+            # D4 (2026-11-26, B2): call S asks two fields of this kind; it has no ``performed``
+            assert "performed" not in type(step).model_fields
+            continue
         assert type(step).model_fields and list(type(step).model_fields)[1] == "performed", kind
 
 
@@ -362,7 +366,8 @@ def test_a_performed_boolean_is_left_to_the_checking_pass() -> None:
     # the other booleans keep no token check
     other = _run(spatial=SpatialExtraction(brain_extraction_manual_edits=_ex("yes", _S["smooth"])))
     assert _field(other, "brain_extraction", "manual_edits").extraction.value is True
-    assert set(PERFORMED_PHRASES) == set(COVERAGE_KINDS)
+    # D4 (B2): spatial_normalization has no ``performed`` field, and so no phrases
+    assert set(PERFORMED_PHRASES) == set(COVERAGE_KINDS) - {"spatial_normalization"}
 
 
 _ORTHO = (
@@ -416,10 +421,14 @@ def _unverifiable(prep: Preprocessing, row_id: str, kind: str, field: str) -> No
     assert f"- {rc.row.d3_aspect}  (no fields assessed by current extractor)" not in out
 
 
-def test_a_categorical_term_not_in_its_quote_is_kept_for_the_checking_pass() -> None:
-    """2026-11-09 (the author's item 2): a categorical, list or boolean value is judged by the checking pass only."""
+def test_a_member_with_no_term_from_the_quote_is_refused() -> None:
+    """D4 (2026-11-26, the author's ruling C7), for an answer of the model. From 2026-11-09 (the
+    author's item 2) a categorical value was judged by the checking pass only; a value the
+    checking pass supplies still is (test_term_member_d4.py)."""
     prep = _run(spatial=SpatialExtraction(smoothing_kernel_type=_ex("gaussian", _S["bet"])))
-    assert _field(prep, "spatial_smoothing", "kernel_type").extraction.status == "EXTRACTED"
+    _unverifiable(prep, "spatial_smoothing", "spatial_smoothing", "kernel_type")
+    ok = _run(spatial=SpatialExtraction(smoothing_kernel_type=_ex("gaussian", _S["smooth"])))
+    assert _field(ok, "spatial_smoothing", "kernel_type").extraction.value.resolved == "gaussian"
 
 
 def test_a_number_not_in_the_quote_is_unverifiable_digit_exact() -> None:
@@ -469,7 +478,7 @@ def test_a_term_the_table_does_not_know_stays_extracted_with_the_papers_words() 
     assert _field(prep3, "coregistration", "nonlinear_transform_type").extraction.value == "FLIRT"
 
 
-def test_a_list_field_resolves_every_item_and_is_left_to_the_checking_pass() -> None:
+def test_a_list_field_resolves_every_item_and_each_member_needs_its_term() -> None:
     prep = _run(
         temporal=TemporalVolumeExtraction(
             nuisance_tissue_regressors=_ex("white matter, CSF", _S["nuis"])
@@ -486,8 +495,12 @@ def test_a_list_field_resolves_every_item_and_is_left_to_the_checking_pass() -> 
             nuisance_tissue_regressors=_ex("white matter, global signal", _S["nuis"])
         )
     )
-    # 2026-11-09 (the author's item 2): a categorical, list or boolean value is judged by the checking pass only
-    assert _field(bad, "nuisance_regression", "tissue_regressors").extraction.status == "EXTRACTED"
+    # D4 (2026-11-26, C7): "global signal" has a member and is not in the quote, so the answer
+    # is refused whole, as a list with an unsupported tool name was before. From 2026-11-09 to
+    # D4 such a list was judged by the checking pass only.
+    pf = _field(bad, "nuisance_regression", "tissue_regressors")
+    assert pf.extraction.status == "MISSING_FROM_PAPER"
+    assert pf.inference.reason == "value_unsupported_by_quote"
 
 
 def test_an_integer_field_takes_the_leading_number_and_refuses_a_fraction() -> None:
@@ -643,9 +656,11 @@ def test_a_listed_field_holds_every_source_the_paper_states() -> None:
             ),
         ),
     )
-    assert (  # item 2 (2026-11-09): a list of terms is judged by the checking pass only
-        _field(bad, "distortion_correction", "source").extraction.status == "EXTRACTED"
-    )
+    # D4 (2026-11-26, C7): the quote names no gradient nonlinearity, and the member has no term
+    # from it. From 2026-11-09 to D4 a list of terms was judged by the checking pass only.
+    refused = _field(bad, "distortion_correction", "source")
+    assert refused.extraction.status == "MISSING_FROM_PAPER"
+    assert refused.inference.reason == "value_unsupported_by_quote"
 
 
 def test_volterra_resolves_to_friston24() -> None:
@@ -703,8 +718,74 @@ def test_bbr_is_a_cost_function_not_a_method() -> None:
     assert cost.resolved == "boundary_based"
     tool = _run(spatial=SpatialExtraction(coregistration_method=_ex("FLIRT", _S["coreg"])))
     assert _field(tool, "coregistration", "method").extraction.value.resolved == "flirt"
-    assert "canonical bbr, mutual_information, correlation_ratio, other" in SPATIAL_PROMPT
-    assert "A cost function is\n  NOT a tool" in SPATIAL_PROMPT
+    # D4 (2026-11-26): the line names the field's members as the vocabulary holds them
+    assert (
+        "coregistration_cost_function: members: boundary_based (boundary-based registration, BBR),"
+        in SPATIAL_PROMPT
+    )
+    flat = " ".join(SPATIAL_PROMPT.split())
+    assert "A cost function alone is NOT a tool" in flat
+    # the gloss of flirt_bbr describes the forms the alias table reads as that member, and says
+    # that FLIRT beside BBR in any other way is flirt, which is how the table reads the rest.
+    # The first three builds of D4 offered the member for one joined name only, and a model
+    # that followed the line gave flirt for "FLIRT with BBR", against the table. The fourth
+    # offered it for FLIRT "named together with BBR": a model that followed that line gave
+    # flirt_bbr for "FLIRT using BBR", which the table reads as flirt. The fifth named a hyphen
+    # and a space as the joints of the one name, and the table also reads an underscore and a
+    # dash there. Each time the member was lost (the reviews of those builds).
+    assert (
+        "flirt_bbr (only where BBR is written right after FLIRT: as one name, the two joined by "
+        'nothing but spaces, hyphens, underscores or dashes ("FLIRT-BBR"); joined by the word '
+        'with ("FLIRT with BBR"); or BBR alone in round brackets ("FLIRT (BBR)"). FLIRT named '
+        "beside BBR in any other way is flirt), bbregister"
+    ) in flat
+    from itertools import product
+
+    from extractor_mvp.coverage_fields import COVERAGE_SPECS
+    from extractor_mvp.extractor import _resolve_term
+
+    spec = next(s for s in COVERAGE_SPECS if s.dotted == "coregistration.method")
+
+    def member(words: str) -> object:
+        return _resolve_term(
+            words, spec.literal_type, (spec.synonyms, spec.underspecified), spec.dotted
+        ).resolved
+
+    # one name: every run of up to three spaces, hyphens, underscores and dashes between the
+    # two (a tab and a line break are spaces; the dashes are the en dash, the em dash, the
+    # Unicode hyphen and the minus sign)
+    joints = " -_\t\n\u2010\u2013\u2014\u2212"
+    runs = ["".join(run) for n in (1, 2, 3) for run in product(joints, repeat=n)]
+    assert len(runs) == 9 + 81 + 729
+    for run in runs:
+        assert member(f"FLIRT{run}BBR") == "flirt_bbr", repr(run)
+    for form in (
+        "FLIRT with BBR",
+        "FLIRT-with-BBR",
+        "FLIRT_with_BBR",
+        "FLIRT (BBR)",
+        "FSL FLIRT-BBR cost",
+        "FSL FLIRT with BBR cost",
+        "FSL FLIRT (BBR) cost",
+    ):
+        assert member(form) == "flirt_bbr", form
+    # any other way: another character between the two, and BBR apart from FLIRT
+    for other in "/+,:.;&|~*=":
+        assert member(f"FLIRT{other}BBR") == "flirt", other
+        assert member(f"FLIRT {other} BBR") == "flirt", other
+    for other_way in (
+        "FLIRT using BBR",
+        "FLIRT with the BBR cost function",
+        "FLIRT's BBR",
+        "BBR in FLIRT",
+        "BBR (FLIRT)",
+        "BBR FLIRT",
+        "FLIRT and BBR",
+        "FLIRT (BBR cost function)",
+        "FLIRT (boundary-based registration)",
+        "FLIRT with boundary-based registration",
+    ):
+        assert member(other_way) == "flirt", other_way
 
 
 # ---------------------------------------------------------------------------
@@ -1045,7 +1126,7 @@ def test_the_scope_rule_applies_to_software_mentions() -> None:
     assert "a structural-only analysis (morphometry, diffusion, tractography)" in section
     assert "prediction or machine learning" in section
     assert "for ANY part of the methods" not in section
-    assert "SCOPE (report v2, 2026-10-29; restated 2026-11-02)" in SPATIAL_PROMPT
+    assert "SCOPE: the preprocessing of the functional (BOLD)" in SPATIAL_PROMPT
 
 
 def _coverage_with_mentions(prep: Preprocessing) -> dict[str, Any]:
@@ -1149,9 +1230,7 @@ def test_both_coverage_prompts_carry_the_scope_rule() -> None:
     preprocessing AND the structural steps that feed the fMRI analysis are in scope, citing D.3's
     "For structural images"; structural-only analyses and first-level model covariates are out."""
     for prompt in (TEMPORAL_VOLUME_PROMPT, SPATIAL_PROMPT):
-        scope = prompt.split("SCOPE (report v2, 2026-10-29; restated 2026-11-02)")[1].split("\n\n")[
-            0
-        ]
+        scope = prompt.split("SCOPE:")[1].split("\n\n")[0]
         assert '"For structural images, method used to extract gray, white, CSF' in scope
         for inside in (
             "brain extraction;",
@@ -1169,7 +1248,8 @@ def test_both_coverage_prompts_carry_the_scope_rule() -> None:
         assert (
             "\"Each subject's GLM included the task conditions, the realignment parameters" in scope
         )
-        assert "(example, 2026-11-02)" in scope
+        # D4 (2026-11-26, B10): the dated provenance is out of the text the model reads
+        assert "2026" not in prompt
 
 
 # ---------------------------------------------------------------------------
@@ -1315,12 +1395,22 @@ def test_gradient_nonlinearity_correction_is_a_family_and_other_carries_the_pape
     assert (term.verbatim, term.resolved) == ("in-house unwarping", "other")
 
 
-def test_other_without_the_papers_phrase_is_kept_for_the_checking_pass() -> None:
-    """Until 2026-11-09 rejected by the quote check; 2026-11-09 (the author's item 2): a categorical, list or boolean value is judged by the checking pass only."""
+def test_other_without_the_papers_phrase_is_refused() -> None:
+    """Rejected by the quote check until 2026-11-09, then left to the checking pass (the author's
+    item 2), and refused again since D4 (2026-11-26, the author's ruling C7): "other" is a member,
+    and a member needs a term from the quote."""
     for value in ("other", "other (field-map-free unwarping)"):
         prep = _run(spatial=SpatialExtraction(distortion_method=_ex(value, _S["inhouse"])))
         method = _field(prep, "distortion_correction", "method")
-        assert method.extraction.status == "EXTRACTED"
+        assert method.extraction.status == "MISSING_FROM_PAPER", value
+        assert method.inference.reason == "value_unsupported_by_quote", value
+    kept = _run(
+        spatial=SpatialExtraction(
+            distortion_method=_ex("other (in-house unwarping)", _S["inhouse"])
+        )
+    )
+    term = _field(kept, "distortion_correction", "method").extraction.value[0]
+    assert (term.verbatim, term.resolved) == ("in-house unwarping", "other")
 
 
 def test_a_parenthesised_phrase_is_one_list_item() -> None:

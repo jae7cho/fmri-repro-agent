@@ -42,7 +42,7 @@ def _run(**temporal: Any) -> Any:
 
 
 def test_call_t_asks_the_pass_type_apart_from_the_filter_design() -> None:
-    assert "filter_pass_type: the band's shape: canonical high_pass, low_pass, band_pass" in (
+    assert "filter_pass_type: the band's shape. members: high_pass, low_pass, band_pass " in (
         TEMPORAL_VOLUME_PROMPT
     )
     assert "filter_type: the filter's design, not its band's shape" in TEMPORAL_VOLUME_PROMPT

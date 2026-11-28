@@ -61,8 +61,9 @@ def _one(dotted: str, raw: str) -> str | None:
 # --- the table self-check -------------------------------------------------------------------
 
 
-def test_the_vocabulary_is_39_fields() -> None:
-    assert len(_SPEC) == 35 and len(_SHARED) == 4
+def test_the_vocabulary_is_41_fields() -> None:
+    # 39 until D4 (2026-11-26, B2) added the method and the warp of spatial normalization
+    assert len(_SPEC) == 37 and len(_SHARED) == 4
 
 
 def test_every_alias_resolves_to_its_own_member() -> None:
@@ -208,6 +209,7 @@ _SPM_FIELDS = [
     ("segmentation.method", "spm_segment"),
     ("coregistration.method", "spm_coreg"),
     ("spatial_smoothing.method", "spm_smooth"),
+    ("spatial_normalization.method", "spm_normalise"),  # D4 (2026-11-26, B2)
 ]
 
 
@@ -222,6 +224,8 @@ def test_every_field_with_an_spm_alias_has_the_release_rules() -> None:
     for dotted, member in _SPM_FIELDS:
         assert set(TERM_RULES[dotted].require_all) == {member}
         assert set(TERM_RULES[dotted].named_by) == {member}
+        # D4 (2026-11-26, the author's ruling C12): the bare alias resolves only as the whole wording
+        assert TERM_RULES[dotted].alone == {member: ("SPM",)}
 
 
 @pytest.mark.parametrize(("dotted", "member"), _SPM_FIELDS)
@@ -230,14 +234,31 @@ def test_an_spm_release_named_alone_is_the_spm_member(dotted: str, member: str) 
         assert _one(dotted, release) == member, release
         # a beta: maheu_2011 prints "SPM99b" and silchenko_2023 "SPM12b"
         assert _one(dotted, release + "b") == member, release
-    assert _one(dotted, "SPM") == member  # control: the bare name, as before
+    assert _one(dotted, "SPM") == member  # control: the bare name alone, as before
     for alone in ("spm12", "the SPM12 software", "SPM12 package", "(SPM12)", "SPM12."):
         assert _one(dotted, alone) == member, alone
         assert rules_name(dotted, alone) == {member}, alone
-    # written apart, "SPM" is a word of its own and the bare alias resolves it, as before D2b
-    for apart in ("SPM 12", "spm-8", "SPM_12", "SPM\u201012"):
+    # written apart, a listed release is the release still: until D4 the bare alias resolved
+    # this wording. Since C12 the release rule reads its joint: any run of spaces with at most
+    # one hyphen or underscore in it (the two spaces of a text layer, " - ", a line break)
+    for apart in (
+        "SPM 12",
+        "spm-8",
+        "SPM_12",
+        "SPM\u201012",
+        "the SPM 12 software",
+        "SPM  12",
+        "SPM - 12",
+        "SPM \u2013 12",
+        "the SPM  12 software",
+        "SPM\n12",
+    ):
         assert _one(dotted, apart) == member, apart
-        assert rules_name(dotted, apart) == set(), apart
+        assert rules_name(dotted, apart) == {member}, apart
+    # no other joint: a comma, two hyphens
+    for other_joint in ("SPM, 12", "SPM -- 12", "SPM/12"):
+        assert _one(dotted, other_joint) is None, other_joint
+        assert rules_name(dotted, other_joint) == set(), other_joint
     # a closed list, not a rule that lets digits follow any alias: "SPM" with a number the list
     # lacks names the SPM member (no other member can take the term, and the report makes no
     # claim about it) and does not resolve
@@ -248,8 +269,51 @@ def test_an_spm_release_named_alone_is_the_spm_member(dotted: str, member: str) 
     for other in ("SPMx", "xSPM12", "SPM123", "SPM12bc"):
         assert _one(dotted, other) is None, other
         assert rules_name(dotted, other) == set(), other
-    # "SPM" as a word of its own is the bare alias, whatever follows it: as before D2b
-    assert _one(dotted, "SPM 3") == member and rules_name(dotted, "SPM 3") == set()
+    # a number the list lacks, written apart: until D4 the bare alias resolved it, whatever
+    # followed "SPM". Since C12 it names the member, as "SPM3" does
+    assert _one(dotted, "SPM 3") is None and rules_name(dotted, "SPM 3") == {member}
+
+
+@pytest.mark.parametrize(("dotted", "member"), _SPM_FIELDS)
+def test_the_bare_alias_spm_resolves_only_as_the_whole_wording(dotted: str, member: str) -> None:
+    """D4 (2026-11-26, the author's ruling C12): "SPM" takes the two rules of a release. Until
+    then it resolved wherever it stood as a word, and a toolbox that runs on SPM became SPM's
+    own tool for the step ("CONN toolbox (SPM)", "CAT12 (SPM)")."""
+    for alone in ("SPM", "spm", "the SPM software", "SPM package", "(SPM)", "SPM."):
+        assert _one(dotted, alone) == member, alone
+    for inside in (
+        "run in SPM",
+        "CONN toolbox (SPM)",
+        "CAT12 (SPM)",
+        "SPM (Wellcome Trust Centre for Neuroimaging)",
+        "the SPM-based pipeline",
+        "SPM routines",
+        "run in SPM 12",
+    ):
+        assert _one(dotted, inside) is None, inside
+        # the alias still names the member there: the report makes no claim about the term
+        assert names_no_member(dotted, inside) is False, inside
+    # another member cannot take a term that holds the bare alias: it names two
+    assert _one("coregistration.method", "FLIRT (not SPM)") is None
+    assert _one("spatial_smoothing.method", "SUSAN, as in SPM") is None
+    assert _one("coregistration.method", "FLIRT") == "flirt"  # control
+
+
+def test_a_longer_alias_of_an_spm_member_resolves_beside_the_bare_one() -> None:
+    """C12 gates the bare alias alone. A wording that names the member through another of its
+    aliases resolves as before, whatever else it holds."""
+    assert _one("coregistration.method", "SPM coregister") == "spm_coreg"
+    assert _one("coregistration.method", "SPM's coregister routine (SPM)") == "spm_coreg"
+    assert _one("spatial_smoothing.method", "SPM smooth") == "spm_smooth"
+    assert _one("segmentation.method", "unified segmentation in SPM") == "spm_segment"
+    assert _one("slice_time_correction.method", "SPM slice timing") == "spm_slice_timing"
+    assert _one("spatial_normalization.method", "SPM normalise") == "spm_normalise"
+    assert _one("spatial_normalization.method", "SPM normalize, as implemented in SPM") == (
+        "spm_normalise"
+    )
+    # the same words on a field whose SPM member they do not name: only the bare alias is there
+    assert _one("nuisance_regression.method", "SPM coregister") is None
+    assert _one("spatial_smoothing.method", "SPM Realign") is None
 
 
 @pytest.mark.parametrize(("dotted", "member"), _SPM_FIELDS)
@@ -289,7 +353,9 @@ def test_an_spm_release_beside_another_member_is_ambiguous_not_the_other_member(
     assert _one("segmentation.method", "SPM12 unified segmentation") == "spm_segment"
     assert _one("segmentation.method", "SPM12 segmentation") == "spm_segment"
     assert _one("coregistration.method", "SPM8 coregister") == "spm_coreg"
-    assert _one("spatial_smoothing.method", "SPM (release SPM12)") == "spm_smooth"
+    # until D4 the bare alias resolved this beside its release; C12: it is not the whole wording
+    assert _one("spatial_smoothing.method", "SPM (release SPM12)") is None
+    assert rules_name("spatial_smoothing.method", "SPM (release SPM12)") == {"spm_smooth"}
 
 
 # --- the text the tables match on ---------------------------------------------------------------

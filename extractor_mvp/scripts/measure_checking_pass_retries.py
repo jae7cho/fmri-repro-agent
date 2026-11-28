@@ -1,10 +1,16 @@
 """Count the checking pass's retries per paper under one instructor mode (2026-11-03).
 
 Re-runs the checking pass (its pinned prompt, unchanged) once per stored paper of a batch, on the
-same methods slice and the same draft the batch built (the stored ``preprocessing``), through a
+same methods slice and a draft rebuilt from the stored ``preprocessing``, through a
 ``CallMeter`` client in JSON or tool-calling mode. Writes ``<out>/<mode>.json`` with every attempt
 (raw reply, finish reason, parse error) and prints ONLY counts: attempts, retries, the parse
 errors' types, tokens and cost. Held-out papers are refused.
+
+The rebuilt draft is the batch's but for two things. A field the checking pass filled is
+stored with the value it supplied, so its line reads as extracted here, where the batch's draft
+showed the gap. And for a record made since D4 (2026-11-26) the notes its diagnostics hold on a
+member that was not taken are not read: the note's sentence, which the batch's draft carried in
+the reason slot of such a line, is missing here.
 
 Usage:
     python scripts/measure_checking_pass_retries.py --results-dir results/batch_coverage_v4 \

@@ -213,7 +213,13 @@ def test_the_scope_skips_rows_the_citing_paper_reports_and_asks_the_software() -
         f.startswith("spatial_smoothing.") for f in asked
     )  # reported by the citing paper
     assert asked["brain_extraction.performed"] == "row not reported: brain_extraction"
-    assert "intersubject_registration" in scope["rows_outside_calls"]
+    # D4 (2026-11-26, B2): call S asks the method and the warp of spatial normalization, so an
+    # intersubject row the citing paper does not report is asked for those two, and is no
+    # longer a row outside the calls
+    why = "row not reported: intersubject_registration"
+    assert asked["spatial_normalization.method"] == asked["spatial_normalization.warp"] == why
+    assert "intersubject_registration" not in scope["rows_outside_calls"]
+    assert "motion_correction" in scope["rows_outside_calls"]  # control: a row no call carries
 
 
 # --- the hop end to end -------------------------------------------------------------------------
@@ -330,6 +336,102 @@ def test_the_hop_asks_only_the_scope_and_never_writes_into_the_citing_record(
     ]
     assert set(rec["variants"]) == {"brain_extraction.method"}
     assert rec["verifier"]["fields"]["brain_extraction.performed"]["verdict"] == "supported"
+
+
+def test_a_member_the_hop_did_not_take_reaches_its_checking_pass_and_its_record(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """D4 (2026-11-26): the hop's two calls answer with a member too. A value kept in the cited
+    paper's words because the readings differ carries its note in the draft the hop's checking
+    pass reads, and the hop record keeps the note. Until the review of D4 neither had it."""
+    import extractor_mvp.pdf_loader as pdf_loader
+    from extractor_mvp.extraction_result import TermFieldResult
+
+    (tmp_path / "Doe_2019.pdf").write_bytes(b"%PDF-stub")
+    monkeypatch.setattr(pdf_loader, "load_pdf_text", lambda _p: (CITED, "pypdf"))
+    prompts: list[str] = []
+    inner = _hop_client({}, prompts)
+    disputed = HopSpatialExtraction(
+        coregistration_transform=TermFieldResult(
+            status="extracted", value="rigid-body", verbatim_quote=_RIGID, member="affine"
+        )
+    )
+    drafts: list[str] = []
+
+    def create(*, response_model: Any = None, messages: Any = None, **kw: Any) -> Any:
+        if response_model is HopSpatialExtraction:
+            return disputed
+        if response_model is VerifierExtraction:
+            drafts.append(messages[0]["content"])
+        return inner.chat.completions.create(response_model=response_model, messages=messages, **kw)
+
+    client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    [rec] = run_hop(CITING, _citing_prep(), "Doe et al. (2019)", [tmp_path], "m", client=client)
+    assert rec["status"] == "ok"
+    value = rec["fields"]["coregistration.transform"]["extraction"]["value"]
+    assert (value["verbatim"], value["resolved"]) == ("rigid-body", None)
+    note = "model_member_differs:affine!=rigid"
+    assert rec["member_notes"] == [
+        {"field": "coregistration.transform", "part": "", "words": "rigid-body", "note": note}
+    ]
+    (draft,) = drafts
+    (line,) = [ln for ln in draft.splitlines() if ln.startswith("coregistration.transform | ")]
+    assert line.endswith(
+        "| reason: 'rigid-body': the drafter read it as affine; the alias table reads it as rigid"
+    )
+    # control: the hop of the other tests, where no member is disputed
+    [plain], _counter, _prompts = _run(tmp_path, monkeypatch)
+    assert plain["member_notes"] == []
+
+
+def test_a_varied_hop_answer_keeps_its_parts_notes_on_the_record_only(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The hop's draft prints a field that came back varied as "not reported", as it did before
+    D4, so its checking pass does not see the parts or their notes. The hop record keeps the
+    notes. (The addendum asks for a cited paper's variants in a list of their own.)"""
+    import extractor_mvp.pdf_loader as pdf_loader
+    from extractor_mvp.extraction_result import TermFieldResult, TermVariantResult
+
+    (tmp_path / "Doe_2019.pdf").write_bytes(b"%PDF-stub")
+    monkeypatch.setattr(pdf_loader, "load_pdf_text", lambda _p: (CITED, "pypdf"))
+    inner = _hop_client({}, [])
+    varied = HopSpatialExtraction(
+        coregistration_transform=TermFieldResult(
+            status="varied",
+            variants=[
+                TermVariantResult(
+                    value="rigid-body",
+                    member="affine",
+                    verbatim_quote=_RIGID,
+                    applies_to="T1w image",
+                )
+            ],
+        )
+    )
+    drafts: list[str] = []
+
+    def create(*, response_model: Any = None, messages: Any = None, **kw: Any) -> Any:
+        if response_model is HopSpatialExtraction:
+            return varied
+        if response_model is VerifierExtraction:
+            drafts.append(messages[0]["content"])
+        return inner.chat.completions.create(response_model=response_model, messages=messages, **kw)
+
+    client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    [rec] = run_hop(CITING, _citing_prep(), "Doe et al. (2019)", [tmp_path], "m", client=client)
+    assert rec["fields"]["coregistration.transform"]["extraction"]["status"] == "VARIED"
+    assert rec["member_notes"] == [
+        {
+            "field": "coregistration.transform",
+            "part": "T1w image",
+            "words": "rigid-body",
+            "note": "model_member_differs:affine!=rigid",
+        }
+    ]
+    (draft,) = drafts
+    (line,) = [ln for ln in draft.splitlines() if ln.startswith("coregistration.transform")]
+    assert line == 'coregistration.transform | not reported | - | quote: "" | reason: '
 
 
 def test_an_unmatched_ref_makes_no_call(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

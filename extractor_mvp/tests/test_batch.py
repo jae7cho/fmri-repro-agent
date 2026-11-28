@@ -47,7 +47,9 @@ def test_run_batch_end_to_end(canned_batch: None, tmp_path: Path):
     # 69 -> 75, 2026-10-29: call T's six temporal-filtering fields answered missing too.
     # 75 -> 76, 2026-11-03 (schema 0.6.1): call S's distortion_tool answered missing too.
     # 76 -> 77, 2026-11-05 (schema 0.6.3, fix 5): call T's filter_pass_type answered missing too.
-    assert r.n_missing_not_stated == 77
+    # 77 -> 79, 2026-11-26 (D4, B2): call S's method and warp of spatial normalization answered
+    # missing too.
+    assert r.n_missing_not_stated == 79
     assert r.likely_multi_acquisition is False
     assert r.error_message is None
 

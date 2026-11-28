@@ -205,9 +205,11 @@ def test_the_icbm_152_name_of_the_2009c_template(raw: str, want: tuple[str | Non
 
 
 def test_every_alias_still_resolves_to_its_own_member() -> None:
-    """The table self-check of D2b. 451 aliases before D2c; "N3" left and two came."""
+    """The table self-check of D2b. 451 aliases before D2c; "N3" left and two came. D4
+    (2026-11-26, B2) added the two tables of spatial normalization: 8 aliases of the method and
+    the 15 of the coregistration transform, which the warp shares."""
     checked, failures = ta.self_check()
-    assert (checked, failures) == (452, [])
+    assert (checked, failures) == (475, [])
 
 
 # --- C13: family names as underspecified terms of their tables -----------------------------------

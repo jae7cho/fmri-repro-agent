@@ -36,7 +36,9 @@ _PINNED = {
     #: First drawn on the Stage 2b re-run. Superseded value was e81e5d0a8ddcae9470ed63933a453e9fb84fe2987caf1a68853010d22133a221.
     #: UPDATED 2026-11-11 (pre-rerun item 1; a vintage event, deliberate): QUOTE_RULES, a value's evidence as 1-3 verbatim spans (verbatim_quote plus additional_quotes), never one stitched quote. First drawn on corpus_full_v3. Superseded value was 0dee2e5ea51640e7470c7801989965a6c5bc6b68df7932f4ae21f96c42772f02.
     #: UPDATED 2026-11-11 (pre-rerun item 3; a vintage event, deliberate): VARIANT_RULES says a part names a subset of the paper's data or analyses (a measure, a data type, a dataset, a named variant) and a value is never a part. First drawn on corpus_full_v3. Superseded value was d4b7dfb601a3572002ca1e7e737dff4b26c67b8f38af75722424df1d4df10c27.
-    "EXTRACTION_PROMPT": "0c547c670cb02f21b990fe2f317530c97f6e82e3fda68ccda83c48cbc94c5857",
+    #: UPDATED 2026-11-26 (DESIGN_prompt_schema_2026-11 step D4, the author's rulings of 2026-11-24 and 2026-11-25; a vintage event, deliberate): the five fields that have members return the paper's words in value and the member in member (C7, B5), with "other" and "-" told apart; target_space is the template, not the coordinate system of the results, and lists study_specific (B9, and every line lists its field's members); surface_registration says a pipeline is not its tool unless the text says the step ran in it (B4); datasets, cohorts and samples are parts, with the sentence on two datasets (B3, through VARIANT_RULES); the main text wins over a supplement's generated description (B13, through PREPROCESSING_RULES); the audit patch's text cleanups (B10). Not
+    #: yet drawn. Superseded value was 0c547c670cb02f21b990fe2f317530c97f6e82e3fda68ccda83c48cbc94c5857.
+    "EXTRACTION_PROMPT": "1981f3873077f8dd28ee49134ac5521dd95528cbe341d55ebe95b1a0c0440bfa",
     #: UPDATED 2026-11-09 (the author's item 3: the shared rules of prompt_rules.py; a vintage event,
     #: deliberate). Superseded value was 04ba3cb76b55342cee2ed2fd8b62fb515226fdb21511c6803f380d51913c4648.
     #: UPDATED 2026-11-11 (DESIGN_applies_to.md Stage 1, a vintage event, deliberate): inherits EXTRACTION_PROMPT's variant paragraph. Not
@@ -45,8 +47,10 @@ _PINNED = {
     #: First drawn on the Stage 2b re-run. Superseded value was 7292b1b94129db5afe519a8dfe3e2a2f07ac8b9de9b34d97a2ffd5d62feb7783.
     #: UPDATED 2026-11-11 (pre-rerun item 1; a vintage event, deliberate): QUOTE_RULES, a value's evidence as 1-3 verbatim spans (verbatim_quote plus additional_quotes), never one stitched quote. First drawn on corpus_full_v3. Superseded value was aaabf01e22739d817f8b73667b15b8e751fb7210de7aa6a8859fca0cae99e68a.
     #: UPDATED 2026-11-11 (pre-rerun item 3; a vintage event, deliberate): VARIANT_RULES says a part names a subset of the paper's data or analyses (a measure, a data type, a dataset, a named variant) and a value is never a part. First drawn on corpus_full_v3. Superseded value was b80e3b01dfa1036e827b2e0107977af72ffff7fc91ec690449d1b31d643520e7.
+    #: UPDATED 2026-11-26 (DESIGN_prompt_schema_2026-11 step D4, the author's rulings of 2026-11-24 and 2026-11-25; a vintage event, deliberate): inherits EXTRACTION_PROMPT's change. Not
+    #: yet drawn. Superseded value was 16df4476e82cbf45ed8758c392578e0ff903d989ee2bf2fe2e3fe3e34b885c8c.
     "PER_ACQUISITION_EXTRACTION_PROMPT": (
-        "16df4476e82cbf45ed8758c392578e0ff903d989ee2bf2fe2e3fe3e34b885c8c"
+        "af4d89c4942a313188aa8704ed7d136c8263a71c5d09eb9eb04820575159ed7d"
     ),
     #: The motion stanza, pinned 2026-10-21 BEFORE the reachability probe runs. This is what makes
     #: prereg C2 ("committed BEFORE the run") and C21 ("the vocabulary may not be extended after
@@ -217,7 +221,9 @@ _PINNED = {
     #: First drawn on the Stage 2b re-run. Superseded value was d0c8827d10daabf1939e1ed1c823bfaf1361bc687bc42b3a4a716ea3e92da614.
     #: UPDATED 2026-11-11 (pre-rerun item 1; a vintage event, deliberate): QUOTE_RULES, a value's evidence as 1-3 verbatim spans (verbatim_quote plus additional_quotes), never one stitched quote. First drawn on corpus_full_v3. Superseded value was df6a9dfa611a8bc907fd36f5e12f3977c9f5dc26764a2fca746b6478dd5f7ff4.
     #: UPDATED 2026-11-11 (pre-rerun item 3; a vintage event, deliberate): VARIANT_RULES says a part names a subset of the paper's data or analyses (a measure, a data type, a dataset, a named variant) and a value is never a part. First drawn on corpus_full_v3. Superseded value was 1324cc79e8c5f29cf3f1c0ba8f3e24ffb6a12c7e9ce75fbc98d575c534a0a9d1.
-    "TEMPORAL_VOLUME_PROMPT": "466991d8cc4e24b6b17fa1bfbb6fd97002df92cb96e375b9b20043ca474c8b81",
+    #: UPDATED 2026-11-26 (DESIGN_prompt_schema_2026-11 step D4, the author's rulings of 2026-11-24 and 2026-11-25; a vintage event, deliberate): every line of a field that has members lists them after "members:", and the rule "Fields with members" asks for the paper's words and the member (C7, B5); a pipeline is not a step's tool unless the text says the step ran in it (B4, five lines); a step named without detail is performed (B7) and a pipeline's defaults are deferred (B8), in the shared rules of calls T and S; "none" only when the text says so (three lines), the threshold format and the member global_signal (C9), the member 12param (B1); B3, B13 and B10 as on EXTRACTION_PROMPT. Not
+    #: yet drawn. Superseded value was 466991d8cc4e24b6b17fa1bfbb6fd97002df92cb96e375b9b20043ca474c8b81.
+    "TEMPORAL_VOLUME_PROMPT": "1911edb9b2b8c1f84b59e56e4ae1e2f7b0b501e14f45f999fc448ef02cc44fa0",
     #: UPDATED 2026-10-28, the author's item 4: coregistration method = the tool, cost_function =
     #: bbr | mutual_information | correlation_ratio | other. Superseded SPATIAL_PROMPT value (item 2):
     #: 95189d772ff6dbe3e547a1cff69941adf4a4f084aaab75f11b4d6d9648b42b80.
@@ -254,7 +260,9 @@ _PINNED = {
     #: First drawn on the Stage 2b re-run. Superseded value was 68bf6651e83e3694178bdd7ac6fc31f3c7ff81700e2f2392b07eae044ef0aa92.
     #: UPDATED 2026-11-11 (pre-rerun item 1; a vintage event, deliberate): QUOTE_RULES, a value's evidence as 1-3 verbatim spans (verbatim_quote plus additional_quotes), never one stitched quote. First drawn on corpus_full_v3. Superseded value was e8512e039ac7c6d6016e7bea26a747dfbbbd42dcae8b4db1351c8af511eaaee0.
     #: UPDATED 2026-11-11 (pre-rerun item 3; a vintage event, deliberate): VARIANT_RULES says a part names a subset of the paper's data or analyses (a measure, a data type, a dataset, a named variant) and a value is never a part. First drawn on corpus_full_v3. Superseded value was c3627b3e2a8d1ac088e6746e297af28be646318847ddf7009c4e8ffefd9458b5.
-    "SPATIAL_PROMPT": "4145b6cb1b8bac5bd18c7b52e6fc7988d5d7a3c4721586da8a7b11f218dd3a75",
+    #: UPDATED 2026-11-26 (DESIGN_prompt_schema_2026-11 step D4, the author's rulings of 2026-11-24 and 2026-11-25; a vintage event, deliberate): as TEMPORAL_VOLUME_PROMPT (C7, B5, B4 on seven lines, B7, B8, B3, B13, B10); call S asks the method and the warp of spatial normalization (B2); the count rule on the coregistration transform and on the normalization warp (B9); the member fieldmap_less on the distortion method (C9); the members flirt_bbr, boundary_based and ssd on their lines, as every line lists its field's members; smoothing_approach only where the text says which (C10). Not
+    #: yet drawn. Superseded value was 4145b6cb1b8bac5bd18c7b52e6fc7988d5d7a3c4721586da8a7b11f218dd3a75.
+    "SPATIAL_PROMPT": "e2f1b7d864ad972f5d6f35378a599128c5958490c18ec9579b9696c791d51ce1",
     #: The checking pass, pinned 2026-10-29 at its first build (DESIGN_report_v2.md §3, ratified that
     #: day). Its first run is the vintage coverage_v3; a change is a dated vintage event.
     #: UPDATED 2026-11-02, the author's item 2: the checking pass returns `unplaced` (preprocessing statements no field captured, each with its sentence and its D.3 row or "no row"; never changes a field); its scope paragraph and software question restated to the SCOPE rule of the same day (structural steps that feed the fMRI analysis in). First drawn as coverage_v4. Superseded VERIFIER_PROMPT value:
@@ -265,7 +273,9 @@ _PINNED = {
     #: yet drawn; Stage 2 re-runs the case papers. Superseded value was 6db3abb9f963c2196b850bd00c368e50529a400d36f9c38fd38d011a5f05feec.
     #: UPDATED 2026-11-11 (Stage 2b, the author's items 1-2; a vintage event, deliberate): the two part rules, through CHECKING_RULES.
     #: First drawn on the Stage 2b re-run. Superseded value was a699d8b29209a3b3025a1e8b8675f697cd117f6ae416276bd3bcf4f2f81843ba.
-    "VERIFIER_PROMPT": "99fc0645abc5afdfa512a6d0f9f18f35811d0f983f4ee0b84912eb7c0ead01a4",
+    #: UPDATED 2026-11-26 (DESIGN_prompt_schema_2026-11 step D4, the author's rulings of 2026-11-24 and 2026-11-25; a vintage event, deliberate): the reason slot of a draft line may hold a note on the value, and a line shows member (paper: "words") (C7); a dataset, cohort or sample is a part (B3); B7 and B13 through CHECKING_RULES; the audit patch's text cleanups (B10). Not
+    #: yet drawn. Superseded value was 99fc0645abc5afdfa512a6d0f9f18f35811d0f983f4ee0b84912eb7c0ead01a4.
+    "VERIFIER_PROMPT": "7e8c457ff318ebb6a9d574fe1279c8624413d6f41af1c508a6f2eef338d2e09f",
 }
 
 #: The frozen per-step phrase table behind the ``performed`` support check (item 2, 2026-10-28):
@@ -384,12 +394,15 @@ def test_the_three_pre_existing_hashes_did_not_move_with_the_coverage_calls() ->
     again on 2026-11-11 with DESIGN_applies_to.md Stage 1's variant paragraph, and with Stage 2b's
     part rules the same evening, and with the pre-rerun quote and part rules. The values before those were 31a050b2…b77535 / 04ba3cb7…c4648,
     then bea152d7…5a71426 / b9f050d0…24290be, then e81e5d0a…2133a221 / 7292b1b9…2feb7783; the
-    motion stanza did not move."""
+    motion stanza did not move. They moved again on 2026-11-26 with step D4 of
+    DESIGN_prompt_schema_2026-11 (the term and its member, and the rulings it carries); the
+    values before that were 0c547c67…c94c5857 / 16df4476…4b885c8c, and the motion stanza
+    did not move."""
     assert _PINNED["EXTRACTION_PROMPT"] == (
-        "0c547c670cb02f21b990fe2f317530c97f6e82e3fda68ccda83c48cbc94c5857"
+        "1981f3873077f8dd28ee49134ac5521dd95528cbe341d55ebe95b1a0c0440bfa"
     )
     assert _PINNED["PER_ACQUISITION_EXTRACTION_PROMPT"] == (
-        "16df4476e82cbf45ed8758c392578e0ff903d989ee2bf2fe2e3fe3e34b885c8c"
+        "af4d89c4942a313188aa8704ed7d136c8263a71c5d09eb9eb04820575159ed7d"
     )
     assert _PINNED["MOTION_METHOD_PROMPT"] == (
         "b00937747b00f0f7dc46d6e68d54deca95d860e5b6c3b3e03542f07866f43837"

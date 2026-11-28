@@ -83,10 +83,23 @@ def test_zscore_signal_routes_to_temporal_standardization() -> None:
 
 
 def test_other_method_accepted() -> None:
-    prep = _prep(_payload(temporal_standardization_method=_ex("other", _ZSCORE_QUOTE)))
-    ts = _ts_step(prep)
+    """Since D4 (2026-11-26, the author's ruling C7) "other" is given as the member, beside the
+    paper's words: a bare "other" is no term from the quote and is refused."""
+    from extractor_mvp.extraction_result import TermFieldResult
+
+    words = TermFieldResult(
+        status="extracted",
+        value="temporally normalized",
+        member="other",
+        verbatim_quote=_ZSCORE_QUOTE,
+    )
+    ts = _ts_step(_prep(_payload(temporal_standardization_method=words)))
     assert ts.method.extraction.status == "EXTRACTED"
     assert ts.method.extraction.value.resolved == "other"
+    assert ts.method.extraction.value.verbatim == "temporally normalized"
+    bare = _ts_step(_prep(_payload(temporal_standardization_method=_ex("other", _ZSCORE_QUOTE))))
+    assert bare.method.extraction.status == "MISSING_FROM_PAPER"
+    assert bare.method.inference.reason == "value_unsupported_by_quote"
 
 
 def test_step_always_emitted_with_missing_method_when_absent() -> None:

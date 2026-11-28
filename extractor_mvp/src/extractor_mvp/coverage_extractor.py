@@ -31,8 +31,9 @@ from extractor_mvp.coverage_fields import (
     SPECS_BY_KIND,
     CoverageFieldSpec,
 )
-from extractor_mvp.extraction_result import StepFieldResult
+from extractor_mvp.extraction_result import StepFieldResult, TermFieldResult
 from extractor_mvp.extractor import (
+    MEMBER_NOTE_REASONS,
     DeferralRecord,
     ExtractionDiagnostic,
     _extracted_pf,
@@ -41,6 +42,7 @@ from extractor_mvp.extractor import (
     _process_field,
     _step_not_performed_pf,
     build_client,
+    member_read,
 )
 from extractor_mvp.parsed_paper import ParsedPaper
 from extractor_mvp.prompt_rules import PREPROCESSING_RULES, QUOTE_RULES, VARIANT_RULES
@@ -77,6 +79,16 @@ The step's parameter fields are asked ONLY when `<step>_performed` is "yes" or u
   one it does not state is "missing"; one it attributes to a citation or a named pipeline
   without stating it is "deferred" (same rule as above).
 
+A sentence that names a step as done, without any detail ("the data were denoised", "images were
+coregistered"), states that the step was performed: `<step>_performed` is "yes" with that
+sentence; its parameters are "missing".
+
+A pipeline's defaults: when the text says preprocessing used a pipeline's default steps or
+settings ("the default preprocessing pipeline of <toolbox>"), every parameter the text does not
+state is "deferred" to that pipeline (deferral_sentence = that sentence; ref_string = the
+pipeline's name as written; target_kind = "pipeline"), and `<step>_performed` is "yes" for the
+steps the text names.
+
 FIREWALL: extract only what the paper STATES. Do NOT infer a tool, a value or whether a step was
 performed from a pipeline's identity (fMRIPrep, HCP, CCS, C-PAC, ...), from a lab's conventions,
 or from your own knowledge of what a package does by default. If the paper names a pipeline and
@@ -84,7 +96,7 @@ says nothing about a step, that step is "missing" (or "deferred" when the text d
 pipeline). A software PACKAGE named for the analysis as a whole (SPM, FSL, AFNI) is not a
 statement that any particular step was performed.
 
-SCOPE (report v2, 2026-10-29; restated 2026-11-02): the preprocessing of the functional (BOLD)
+SCOPE: the preprocessing of the functional (BOLD)
 data, AND the structural steps that feed the fMRI analysis -- D.3 itself asks about structural
 images ("For structural images, method used to extract gray, white, CSF and other tissue
 classes"). IN scope: brain extraction; segmentation used for masks or nuisance regressors;
@@ -94,15 +106,28 @@ thickness, volumes, surface measures -- diffusion, tractography), and covariates
 statistical model (task regressors, motion or trend covariates entered in the GLM): those are
 analysis, not preprocessing, and do not fill nuisance regression or detrend. A sentence of this
 shape is one: "Each subject's GLM included the task conditions, the realignment parameters and
-their derivatives, and polynomial drift terms as regressors." (example, 2026-11-02). A sentence about a
+their derivatives, and polynomial drift terms as regressors." A sentence about a
 structural step fills only that step's fields, never a field about the functional series itself
 (its motion, slice timing, distortion, smoothing, filtering). If the text describes both, use the
 preprocessing one and say which in the quote you choose.
 
-Typed fields: use the canonical value when the paper's term maps to one; otherwise return the
-paper's term VERBATIM. Numbers as strings, digits as the paper writes them ("0.5", "6", "3").
-Yes/no fields: exactly "yes" or "no". List fields: the items separated by commas, canonical where
-they map, verbatim otherwise.
+Fields with members (a field line that says "members:"): return BOTH the paper's words and the
+member.
+- value = the paper's own words for it, copied exactly from your quote: the whole phrase that
+  names or describes it, with every word that bears on which member it is (a count, a
+  qualifier, a negation). Never write a member name in value unless the paper prints that word.
+- member = the listed member those words mean, written exactly as listed, or "-" when they mean
+  none of the listed members. Do not stretch the words to fit a member.
+- A member needs words in the quote. When the text says nothing that states the field, the field
+  is "missing" (or "deferred", by the rules above): never give a member, "none" and "other"
+  included, for something the text does not say.
+- A tool or method the list does not name: where "other" is listed, value = the paper's words
+  for it and member = other; where "other" is not listed, member = "-".
+- A list field: value = the items, each in the paper's words copied from your quote, separated
+  by semicolons; member = one member per item, in the same order, separated by semicolons ("-"
+  for an item no member fits).
+Numbers as strings, digits as the paper writes them ("0.5", "6", "3"). Yes/no fields: exactly
+"yes" or "no".
 
 The value must be stated IN the verbatim_quote: quote the sentence that carries it, not a nearby
 one. verbatim_quote and deferral_sentence are copied EXACTLY from the text, character for
@@ -114,6 +139,7 @@ _OUTPUT_STATUS = """\
 
 "extracted": the paper states a value for this field.
   - value: the value as a string; verbatim_quote: the exact sentence(s), copied verbatim.
+  - member: on a field with members, the member (see "Fields with members"); null elsewhere.
 "missing": the paper does not state it (or the step is performed "no").
   - value: null, verbatim_quote: null; searched_terms and sections_searched as you looked.
 "deferred": the paper says this detail is described in another source (a citation or a named
@@ -122,10 +148,10 @@ _OUTPUT_STATUS = """\
     written; target_kind: "paper" / "pipeline" / "dataset_doc" / "supplement".
 "varied": the paper states different values for different parts of its data (see "Values that
   differ by what they apply to").
-  - variants: one entry per part (value, verbatim_quote, applies_to, applies_to_quote); value and
-    verbatim_quote of the field itself are null.
+  - variants: one entry per part (value, member on a field with members, verbatim_quote,
+    applies_to, applies_to_quote); value, member and verbatim_quote of the field itself are null.
 
-CRITICAL: when uncertain, use "missing", not "deferred". Each field is independent. Do not apply
+When uncertain between "missing" and "deferred", use "missing". Each field is independent. Do not apply
 "deferred" to every field because one field is deferred.
 
 Text:
@@ -156,12 +182,14 @@ t1_n_discarded: the number of initial volumes discarded, as an integer string ("
 D.3 asks: name of software/method; whether performed after or before motion correction; the
 reference slice; interpolation type and order.
 stc_performed: was slice-timing correction applied?
-stc_method: the software/tool named FOR this step. Canonical: fsl_slicetimer, spm_slice_timing,
-  afni_3dtshift, other. A package named for the whole analysis is NOT this field.
-stc_relative_to_motion_correction: canonical before, after (relative to motion correction).
-stc_reference: canonical first, middle, specific_slice, specific_time (a reference time such as
+stc_method: the software/tool named FOR this step. members: fsl_slicetimer, spm_slice_timing,
+  afni_3dtshift, other. A pipeline or package named for the whole analysis is NOT this field,
+  unless the text says this step ran in it.
+stc_relative_to_motion_correction: members: before, after (slice timing relative to motion
+  correction).
+stc_reference: members: first, middle, specific_slice, specific_time (a reference time such as
   the middle of the TR is specific_time).
-stc_interpolation: canonical linear, spline, sinc.
+stc_interpolation: members: linear, spline, sinc.
 stc_interpolation_order: the order as an integer string ("3" for "3rd order spline").
 
 ## Volume censoring (despike, scrub)
@@ -170,19 +198,25 @@ software/method; criteria (frame-by-frame displacement threshold, percentage BOL
 censoring or interpolation; if interpolation, the method.
 Two kinds, each with its own performed:
 despike_performed: was per-voxel spike removal (de-spiking, e.g. AFNI 3dDespike) applied?
-despike_method: canonical afni_3dDespike, other.  despike_threshold: the number stated.
+despike_method: members: afni_3dDespike, other. A pipeline or package named for the whole
+  analysis is NOT this field, unless the text says this step ran in it.
+despike_threshold: the number stated.
 scrub_performed: were motion-contaminated VOLUMES removed or interpolated (scrubbing, censoring,
   motion censoring)? Regressing motion parameters is NOT censoring; excluding whole SUBJECTS or
   RUNS by a motion criterion is NOT censoring (that is a subject exclusion rule) -> missing.
-scrub_method: the tool named for the censoring. Canonical afni_3dtproject, fsl_motion_outliers,
-  custom (an in-house implementation the text describes), other.
-scrub_criterion: a comma-separated list (FD and DVARS are often combined) from fd_power (framewise displacement, Power), fd_jenkinson (RMS relative
-  displacement, Jenkinson), dvars, bold_pct (percentage BOLD change); the paper's term verbatim
-  otherwise.
-scrub_threshold: the threshold number as written ("0.5" for "FD > 0.5 mm"); the quote carries the
-  unit.
-scrub_remediation: canonical censor (volumes removed, scrubbed, excluded) or interpolate.
-scrub_interpolation_method: canonical spline, spectral, other -- only when interpolated.
+scrub_method: the tool named for the censoring. members: afni_3dtproject, fsl_motion_outliers,
+  custom (an in-house implementation the text describes), other. A pipeline or package named for
+  the whole analysis is NOT this field, unless the text says this step ran in it.
+scrub_criterion: a list (FD and DVARS are often combined). members: fd_power (framewise
+  displacement, Power), fd_jenkinson (RMS relative displacement, Jenkinson), dvars, bold_pct
+  (percentage BOLD change), global_signal (a threshold on the global or average signal, in
+  standard deviations).
+scrub_threshold: the threshold numbers the text states for the criteria, in the order the text
+  gives them, separated by semicolons ("0.5" for "FD > 0.5 mm"; "0.5; 5" for "FD > 0.5 mm or
+  DVARS > 5%"). Numbers only; the quote carries the units. A criterion the text gives no number
+  for adds none.
+scrub_remediation: members: censor (volumes removed, scrubbed, excluded), interpolate.
+scrub_interpolation_method: members: spline, spectral, other -- only when interpolated.
 
 ## Artifact and structured noise removal (ica_denoise, compcor, nuisance_regression)
 D.3 asks: "Use of physiological noise correction method. Name of software/method used (e.g.
@@ -191,31 +225,35 @@ each type: motion parameters (expansion basis and order); tissue signals (tissue
 definition, signal definition); physiological signals (modeling choices, number of regressors)."
 Three kinds, each with its own performed:
 ica_performed: was ICA-based denoising (ICA-FIX, ICA-AROMA, or another ICA cleanup) applied?
-ica_method: a comma-separated list from fix, aroma; verbatim items otherwise.  ica_training_set: the FIX training set as
-  named.  ica_threshold: the classifier threshold number.  ica_aggressive: "yes" if the aggressive
-  variant, "no" if non-aggressive, missing if not stated.
+ica_method: a list. members: fix, aroma. A pipeline or package named for the whole analysis is
+  NOT this field, unless the text says this step ran in it.  ica_training_set: the FIX training
+  set as named.  ica_threshold: the classifier threshold number.  ica_aggressive: "yes" if the
+  aggressive variant, "no" if non-aggressive, missing if not stated.
 compcor_performed: was CompCor (anatomical or temporal) applied?
-compcor_variant: a comma-separated list from a (aCompCor), t (tCompCor).  compcor_n_components: the number of
+compcor_variant: a list. members: a (aCompCor), t (tCompCor).  compcor_n_components: the number of
   components as an integer string.  compcor_variance_threshold: the variance fraction/percentage
   as written.  compcor_mask_source: how the noise mask was defined, the paper's words.
 nuisance_performed: were nuisance signals REGRESSED from the time series (motion parameters,
   tissue signals, global signal, physiological regressors)? ICA cleanup alone is NOT this field.
-nuisance_method: the tool named for the regression. Canonical afni_3dtproject, afni_3dbandpass,
-  afni_3ddeconvolve, fsl_regfilt, spm, nilearn, custom, other.
+nuisance_method: the tool named for the regression. members: afni_3dtproject, afni_3dbandpass,
+  afni_3ddeconvolve, fsl_regfilt, spm, nilearn, custom, other. A pipeline or package named for
+  the whole analysis is NOT this field, unless the text says this step ran in it.
 nuisance_regressor_list: the regressors AS THE PAPER LISTS THEM, copied from the text (for example
   "six motion parameters, white matter, CSF and global signal").
-nuisance_motion_expansion: canonical none (no motion regressors), 6param (the six parameters),
-  friston24 (24-parameter: the six, their derivatives and squares), volterra; verbatim otherwise.
-nuisance_tissue_regressors: a comma-separated list from whole_brain (global signal), gray_matter,
-  white_matter, ventricles (CSF); verbatim items otherwise.
+nuisance_motion_expansion: members: none (only when the text says no motion regressors were
+  used), 6param (the six parameters), 12param (the six and their first derivatives), friston24
+  (24-parameter: the six, their derivatives and squares), volterra.
+nuisance_tissue_regressors: a list. members: whole_brain (global signal), gray_matter,
+  white_matter, ventricles (CSF).
 nuisance_tissue_definition: how the tissue masks were defined (a priori seed, automatic
   segmentation, eroded masks, ...), the paper's words.
 nuisance_tissue_signal_definition: how the signal was computed (mean of voxels, first singular
   vector / principal component, ...), the paper's words.
-nuisance_physio_regressors: a comma-separated list from retroicor, rvt, none; verbatim items
-  otherwise.
+nuisance_physio_regressors: a list. members: retroicor, rvt, none (only when the text says no
+  physiological regressors were used).
 nuisance_physio_n_regressors: the number of physiological regressors as an integer string.
-nuisance_detrend: canonical linear, quadratic, none; verbatim otherwise.
+nuisance_detrend: members: linear, quadratic, none (only when the text says no detrending was
+  done).
 nuisance_filtering_integrated: "yes" if temporal filtering was applied WITHIN the same regression
   (simultaneously, e.g. AFNI 3dTproject), "no" if as a separate step, missing if not stated.
 
@@ -238,12 +276,12 @@ step_order_parts: when the text states a DIFFERENT order for different parts of 
 filter_performed: was the BOLD time series temporally filtered (band-pass, high-pass, low-pass)?
 filter_band_hz: the band in Hz as "low-high" ("0.01-0.1"); a high-pass only as "low-" ("0.008-");
   a low-pass only as "-high" ("-0.1"). The numbers exactly as the text writes them.
-filter_pass_type: the band's shape: canonical high_pass, low_pass, band_pass ("high-pass",
+filter_pass_type: the band's shape. members: high_pass, low_pass, band_pass ("high-pass",
   "bandpass", ...).
-filter_type: the filter's design, not its band's shape: canonical butterworth, fir, iir,
-  ideal_fft, chebyshev, other; verbatim otherwise.
+filter_type: the filter's design, not its band's shape. members: butterworth, fir, iir,
+  ideal_fft, chebyshev, other.
 filter_order: the filter order as an integer string, if stated.
-filter_relative_to_regression: canonical before, after (nuisance regression), simultaneous (in
+filter_relative_to_regression: members: before, after (nuisance regression), simultaneous (in
   the same regression model, e.g. AFNI 3dTproject).
 filter_applied_to: what was filtered when it is not the BOLD data itself (e.g. "the motion
   covariates"), the paper's words; missing when the BOLD data were filtered.
@@ -257,8 +295,9 @@ SPATIAL_PROMPT = (
     """\
 You are extracting six COBIDAS D.3 preprocessing rows from an fMRI methods text: brain
 extraction, segmentation, function-structure (intra-subject) coregistration, distortion correction
-(field or gradient nonlinearity), intensity correction, and spatial smoothing. Read the methods
-text below; nothing comes from anywhere else.
+(field or gradient nonlinearity), intensity correction, and spatial smoothing; and two fields of a
+seventh, intersubject registration (its method and its transform). Read the methods text below;
+nothing comes from anywhere else.
 
 """
     + _SHARED_RULES
@@ -269,8 +308,9 @@ text below; nothing comes from anywhere else.
 D.3 asks: name of software/method (BET, recon-all, ...); parameter choices (BET's fractional
 intensity threshold); any manual editing applied to the brain masks.
 brain_extraction_performed: was skull-stripping / brain extraction applied?
-brain_extraction_method: canonical bet, afni_3dskullstrip, freesurfer_recon_all, ants, synthstrip,
-  other; verbatim otherwise.
+brain_extraction_method: members: bet, afni_3dskullstrip, freesurfer_recon_all, ants, synthstrip,
+  other. A pipeline or package named for the whole analysis is NOT this field, unless the text
+  says this step ran in it.
 brain_extraction_parameters: the parameter choices stated, the paper's words ("fractional
   intensity threshold of 0.3").
 brain_extraction_manual_edits: "yes" if the masks were manually edited, "no" if the text says they
@@ -280,8 +320,10 @@ brain_extraction_manual_edits: "yes" if the masks were manually edited, "no" if 
 D.3 asks: "For structural images, method used to extract gray, white, CSF and other tissue
 classes."
 segmentation_performed: was the structural image segmented into tissue classes?
-segmentation_method: canonical fsl_fast, spm_segment, freesurfer_recon_all, ants_atropos, other.
-segmentation_tissue_classes: a comma-separated list from gray_matter, white_matter, csf.
+segmentation_method: members: fsl_fast, spm_segment, freesurfer_recon_all, ants_atropos, other.
+  A pipeline or package named for the whole analysis is NOT this field, unless the text says
+  this step ran in it.
+segmentation_tissue_classes: a list. members: gray_matter, white_matter, csf.
 
 ## Function-structure (intra-subject) coregistration (coregistration)
 D.3 asks: name of software/method; type of transformation (rigid, nonlinear; if nonlinear, its
@@ -290,29 +332,52 @@ registration of the same subject -- NOT registration to a template or atlas (a d
 NOT between-volume motion correction.
 coregistration_performed: was the functional image registered to the subject's structural image?
 coregistration_method: the TOOL that performed the registration (FLIRT, bbregister, SPM
-  Coregister, ANTs, ...): canonical flirt, bbregister, spm_coreg, ants, other. A cost function is
-  NOT a tool: "boundary-based registration (BBR)" is the cost function below, and the method is
-  the tool it ran in, if the text names one; otherwise the method is missing.
-coregistration_transform: canonical rigid, affine, nonlinear.
+  Coregister, ANTs, ...). members: flirt, flirt_bbr (only where BBR is written right after
+  FLIRT: as one name, the two joined by nothing but spaces, hyphens, underscores or dashes
+  ("FLIRT-BBR"); joined by the word with ("FLIRT with BBR"); or BBR alone in round brackets
+  ("FLIRT (BBR)"). FLIRT named beside BBR in any other way is flirt), bbregister, spm_coreg,
+  ants, other. A cost function alone is NOT a tool: "boundary-based registration (BBR)" is
+  the cost function below, and the method is the tool it ran in, if the text names one;
+  otherwise the method is missing. A pipeline or package named for the whole analysis is NOT
+  this field, unless the text says this step ran in it.
+coregistration_transform: members: rigid (6 degrees of freedom), affine (12 degrees of freedom),
+  nonlinear. A stated count other than 6 or 12 ("9 degrees of freedom") is returned in the
+  paper's words, with member "-".
 coregistration_nonlinear_transform_type: when nonlinear, its type, the paper's words.
-coregistration_cost_function: canonical bbr, mutual_information, correlation_ratio, other;
-  verbatim otherwise.
-coregistration_interpolation: canonical linear, spline, sinc, other.
+coregistration_cost_function: members: boundary_based (boundary-based registration, BBR),
+  mutual_information, correlation_ratio, ssd (sum of squared differences), other.
+coregistration_interpolation: members: linear, spline, sinc, other.
+
+## Intersubject registration (spatial_normalization) -- two fields only
+The registration of a subject's data to a template or atlas space (D.3's row "Intersubject
+registration"). This is NOT the EPI-to-T1 coregistration above. No performed question is asked
+for this row, and its target space and resolution are not asked in this call: answer these two
+fields from what the text states about the registration to the template. A field the text does
+not state is "missing", or "deferred" where the text attributes it to a citation or a named
+pipeline without stating it.
+normalization_method: the TOOL that performed the registration to the template. members: fnirt,
+  ants, ants_syn (ANTs with its SyN transform), spm_normalise, dartel, other. A pipeline or
+  package named for the whole analysis is NOT this field, unless the text says this step ran in it.
+normalization_warp: the class of the transform to the template. members: rigid (6 degrees of
+  freedom), affine (12 degrees of freedom), nonlinear. A stated count other than 6 or 12 ("9
+  degrees of freedom") is returned in the paper's words, with member "-".
 
 ## Distortion correction (distortion_correction) -- field AND gradient nonlinearity
 D.3 asks: "Use of any distortion correction due to field or gradient nonlinearity"; gradient
 distortion correction is reported here too.
 distortion_performed: was any distortion correction applied (field-map based, fieldmap-less, or
   gradient-nonlinearity unwarping)?
-distortion_source: a comma-separated list -- a paper may correct both -- from susceptibility_fieldmap (a field map / phase difference / spin-echo
-  pair), gradient_nonlinearity (gradient distortion), fieldmap_less (SyN-based or similar).
-distortion_method: the method FAMILY, a comma-separated list from reverse_phase_encoding (reversed
-  phase-encoding / reversing polarity / opposite phase-encoding / blip-up/blip-down pairs), fieldmap (a
-  field map / phase difference), gradient_nonlinearity_correction (correction for gradient
-  nonlinearities), other; write other as "other (the paper's own words for it)". Never a program
-  name here.
-distortion_tool: the PROGRAM, a comma-separated list from topup, fugue, gradunwarp, sdc_fieldmapless,
-  other; verbatim otherwise; "missing" when no program is named.
+distortion_source: a list -- a paper may correct both. members: susceptibility_fieldmap (a field
+  map / phase difference / spin-echo pair), gradient_nonlinearity (gradient distortion),
+  fieldmap_less (SyN-based or similar).
+distortion_method: the method FAMILY, a list. members: reverse_phase_encoding (reversed
+  phase-encoding / reversing polarity / opposite phase-encoding / blip-up/blip-down pairs),
+  fieldmap (a field map / phase difference), gradient_nonlinearity_correction (correction for
+  gradient nonlinearities), fieldmap_less (a correction that uses no field map), other. Never a
+  program name here.
+distortion_tool: the PROGRAM, a list. members: topup, fugue, gradunwarp, sdc_fieldmapless,
+  other; "missing" when no program is named. A pipeline or package named for the whole analysis
+  is NOT this field, unless the text says this step ran in it.
 
 ## Intensity correction (intensity_correction)
 D.3 asks: "Bias field corrections for structural MRI, but also correction of odd versus even
@@ -320,8 +385,9 @@ slice intensity differences attributable to interleaved EPI acquisition without 
 intensity_correction_performed: was a bias-field (intensity inhomogeneity) correction or an
   odd/even slice intensity correction applied? Grand-mean / intensity NORMALIZATION (scaling the
   time series to a target mean) is NOT this row -> missing.
-intensity_correction_target: canonical bias_field, interleaved_slice.
-intensity_correction_method: canonical n4, fast_bias, other; verbatim otherwise.
+intensity_correction_target: members: bias_field, interleaved_slice.
+intensity_correction_method: members: n4, fast_bias, other. A pipeline or package named for the
+  whole analysis is NOT this field, unless the text says this step ran in it.
 
 ## Software the paper names (software_mentions)
 D.3 asks, for each software used, its version and revision number.
@@ -343,12 +409,14 @@ D.3 asks: name of software/method; size and type of smoothing kernel; filtering 
 kernel or iterative smoothing until a fixed FWHM); the space in which smoothing is performed.
 smoothing_performed: was spatial smoothing applied? A statement that the data were NOT smoothed
   is performed "no".
-smoothing_method: the tool named for the smoothing. Canonical fsl_susan, fsl_fslmaths,
-  spm_smooth, afni_3dmerge, afni_3dblurtofwhm, workbench, other.
+smoothing_method: the tool named for the smoothing. members: fsl_susan, fsl_fslmaths,
+  spm_smooth, afni_3dmerge, afni_3dblurtofwhm, workbench, other. A pipeline or package named for
+  the whole analysis is NOT this field, unless the text says this step ran in it.
 smoothing_fwhm_mm: the kernel FWHM in mm as a number string ("6").
-smoothing_kernel_type: canonical gaussian, other.
-smoothing_approach: canonical fixed_kernel, iterate_to_fwhm.
-smoothing_space: canonical native_volume, native_surface, mni_volume, template_surface.
+smoothing_kernel_type: members: gaussian, other.
+smoothing_approach: members: fixed_kernel, iterate_to_fwhm. Only where the text says which in
+  words; a kernel size alone does not state the approach -> missing.
+smoothing_space: members: native_volume, native_surface, mni_volume, template_surface.
 
 """
     + PREPROCESSING_RULES
@@ -358,6 +426,10 @@ smoothing_space: canonical native_volume, native_surface, mni_volume, template_s
 
 def _missing_field() -> StepFieldResult:
     return StepFieldResult(status="missing")
+
+
+def _missing_term_field() -> TermFieldResult:
+    return TermFieldResult(status="missing")
 
 
 class SoftwareMentionResult(BaseModel):
@@ -373,7 +445,8 @@ def _response_model(
     name: str, specs: tuple[CoverageFieldSpec, ...], extra: dict[str, Any] | None = None
 ) -> type[BaseModel]:
     """One ``StepFieldResult`` per spec (the three statuses plus ``varied``, 2026-11-11), defaulted
-    to missing so a stub may omit any.
+    to missing so a stub may omit any; a ``TermFieldResult`` for a field that has a list of
+    members (D4, 2026-11-26).
 
     NO validator (the author's ruling of 2026-10-29): a rule about one field must never be able to
     remove a paper's report. The never-deferred rule for ``performed`` is a post-check on the
@@ -383,8 +456,13 @@ def _response_model(
     """
     from pydantic import create_model
 
+    # D4 (2026-11-26, C7): a field that has a list of members (value kind term or term_list)
+    # answers with the paper's words and the member the model reads them as (TermFieldResult).
+    # Every other field answers as before, so its part of the request schema is unchanged.
     fields: dict[str, Any] = {
-        spec.attr: (StepFieldResult, Field(default_factory=_missing_field))
+        spec.attr: (TermFieldResult, Field(default_factory=_missing_term_field))
+        if spec.value_kind in ("term", "term_list")
+        else (StepFieldResult, Field(default_factory=_missing_field))
         # F3a (2026-10-29): the record-level multiple_pipelines question moved to the verifier;
         # 2026-11-11 (DESIGN_applies_to.md, F1): it is not asked anywhere now
         for spec in specs
@@ -574,17 +652,66 @@ def detrend_field_raised(
     return raised, diagnostic
 
 
-def _apply_detrend_highest_order(out: CoverageExtraction) -> None:
+#: D4 (2026-11-26): the highest-order rule would have given a member to a term that the member
+#: check left without one, and did not (:func:`_apply_detrend_highest_order`). The reason of a
+#: diagnostic beside the EXTRACTED field, followed by the order the rule would have given. The
+#: scripts that re-resolve stored records read it: they apply the rule otherwise.
+DETREND_RULE_WITHHELD = "detrend_highest_order_withheld"
+
+
+def _apply_detrend_highest_order(out: CoverageExtraction, *, model_read: bool = False) -> None:
     """The highest-order rule on the coverage call's own detrend value (see
-    :func:`detrend_field_raised`)."""
+    :func:`detrend_field_raised`).
+
+    ``model_read`` (D4, 2026-11-26): the answer carried a reading of the term, a member of the
+    field or "-" (:func:`_gave_member`). The member check has then decided what the term is,
+    and a term it left without a member is not given
+    one by the rule. In the first build of D4 it was: the model read "No linear detrending was
+    applied" as none, the table read linear, the term was kept in the paper's words with the
+    note that the readings differ, and the rule then made it linear (the review of D4). A
+    diagnostic records the order the rule would have given. A term that has a member is raised
+    as before, the model's included: the field takes the highest order its sentence names,
+    whatever single order was returned (2026-10-28)."""
     pf = out.fields.get("nuisance_regression", {}).get("detrend")
     if pf is None:
         return
     moved = detrend_field_raised(pf)
     if moved is None:
         return
-    out.fields["nuisance_regression"]["detrend"], diagnostic = moved
+    raised, diagnostic = moved
+    was, now = pf.extraction, raised.extraction
+    if (
+        model_read
+        and isinstance(was, Extracted)
+        and isinstance(now, Extracted)
+        and getattr(was.value, "resolved", None) is None
+    ):
+        out.diagnostics.append(
+            ExtractionDiagnostic(
+                diagnostic.field,
+                f"{DETREND_RULE_WITHHELD}:{now.value.resolved}",
+                diagnostic.raw_value,
+                diagnostic.raw_quote,
+            )
+        )
+        return
+    out.fields["nuisance_regression"]["detrend"] = raised
     out.diagnostics.append(diagnostic)
+
+
+def _gave_member(extraction: BaseModel, specs: tuple[CoverageFieldSpec, ...], dotted: str) -> bool:
+    """Whether the answer for one field carried a reading of its term: "-", or a member of the
+    field, as the member check itself reads what the model wrote (extractor.member_read). A
+    string that is no member of the field is no reading, and the answer is treated as one with
+    no member: the second build of D4 counted any string, and "quadratic." or "cubic" then
+    withheld the detrend rule from a term the table had left unresolved. The third build read
+    the raw string, and "none;" was a reading for the member check and none here (the reviews
+    of those builds)."""
+    spec = next((s for s in specs if s.dotted == dotted), None)
+    answer = getattr(extraction, spec.attr, None) if spec is not None else None
+    if spec is None:
+        return False
+    return member_read(getattr(answer, "member", None), spec.literal_type) is not None
 
 
 def _process_software(extraction: BaseModel, text: str, out: CoverageExtraction) -> None:
@@ -786,6 +913,24 @@ def _apply_not_performed(out: CoverageExtraction) -> None:
             if spec.field_id == "performed":
                 continue
             fields[spec.field_id] = _step_not_performed_pf(spec.field_id, spec.t)
+            _drop_member_notes(out, spec.dotted)
+
+
+def _drop_member_notes(out: CoverageExtraction, dotted: str) -> None:
+    """The notes of the member check on a field whose value is taken away (D4, 2026-11-26).
+    A note says why a value that is KEPT holds no member; the step was not performed, so the
+    value is not kept. A diagnostic whose reason is such a note goes; one whose reason is
+    another event of the field (a part of a varied answer that was dropped) stays, without the
+    notes. Left in place, the note was listed by the audit for a value the record does not
+    hold (the review of D4)."""
+    kept: list[ExtractionDiagnostic] = []
+    for d in out.diagnostics:
+        own = str(d.field) == dotted or str(d.field).startswith(dotted + "[")
+        if not own or not d.member_notes:
+            kept.append(d)
+        elif str(d.failure_reason).split(":", 1)[0] not in MEMBER_NOTE_REASONS:
+            kept.append(dataclasses.replace(d, member_notes=()))
+    out.diagnostics[:] = kept
 
 
 def extract_coverage(
@@ -816,5 +961,7 @@ def extract_coverage(
     _process_step_order(temporal, parsed_paper.text, out)
     _process_step_order_parts(temporal, parsed_paper.text, out)
     _apply_not_performed(out)
-    _apply_detrend_highest_order(out)
+    _apply_detrend_highest_order(
+        out, model_read=_gave_member(temporal, CALL_T_SPECS, "nuisance_regression.detrend")
+    )
     return out

@@ -509,11 +509,47 @@ def test_intersubject_reported_when_every_asked_field_of_a_stated_kind_is_stated
         # an unstated kind with nothing stated does not make the row partial
         _isr("surface_projection.target_surface", "MISSING_FROM_PAPER", "not_stated_in_text"),
         _isr("surface_projection.surface_registration", "MISSING_FROM_PAPER", "not_stated_in_text"),
-        # fields the extractor never targets do not count
+        # a field with the reason not_targeted_by_mvp does not count: method and warp in a
+        # record made before D4 (2026-11-26), when no call asked them
         _isr("spatial_normalization.method", "MISSING_FROM_PAPER", "not_targeted_by_mvp"),
         _isr("spatial_normalization.warp", "MISSING_FROM_PAPER", "not_targeted_by_mvp"),
     )
     assert _isr_state(*rows) == (True, False, "reported")
+
+
+def test_intersubject_method_and_warp_count_since_call_s_asks_them() -> None:
+    """D4 (2026-11-26, the author's ruling C2): call S asks the method and the warp of spatial
+    normalization, and the partial rule reads them with target space and resolution."""
+
+    def state(**fields: str) -> tuple[bool, bool, str]:
+        rows = [_PERFORMED]
+        for field_id, status in fields.items():
+            reason = None if status == "EXTRACTED" else "not_stated_in_text"
+            rows.append(_isr(f"spatial_normalization.{field_id}", status, reason))
+        return _isr_state(*rows)
+
+    stated, unstated = "EXTRACTED", "MISSING_FROM_PAPER"
+    reported, partial = (True, False, "reported"), (False, True, "partially_reported")
+    assert state(target_space=stated, resolution_mm=stated, method=stated, warp=stated) == reported
+    assert state(target_space=stated, resolution_mm=stated, method=unstated, warp=stated) == partial
+    assert state(target_space=stated, resolution_mm=stated, method=stated, warp=unstated) == partial
+    # either of the two states the kind, as a target space does
+    assert (
+        state(target_space=unstated, resolution_mm=unstated, method=stated, warp=unstated)
+        == partial
+    )
+    assert (
+        state(target_space=unstated, resolution_mm=unstated, method=unstated, warp=stated)
+        == partial
+    )
+    from extractor_mvp.cobidas import PARTIAL_FIELDS
+
+    assert PARTIAL_FIELDS["intersubject_registration"]["spatial_normalization"] == (
+        "target_space",
+        "resolution_mm",
+        "method",
+        "warp",
+    )
 
 
 def test_intersubject_not_partial_when_the_missing_field_was_found_but_not_usable() -> None:

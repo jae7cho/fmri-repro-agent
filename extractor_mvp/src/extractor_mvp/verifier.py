@@ -46,13 +46,16 @@ methods text. Another reader drafted it; you check it. Read the methods text fir
 the draft line by line.
 
 ## What each draft line says
-`<field> | <state> | <value> | quote: "<the sentence the drafter relied on>" | reason: <why it is a gap>`
+`<field> | <state> | <value> | quote: "<the sentence the drafter relied on>" | reason: <why it is a gap, or a note on the value>`
 State is one of: extracted (the drafter took a value from the paper), deferred (the drafter says
 the paper sends the reader to a citation), not reported (the drafter found nothing), unverifiable
 (the drafter found something it could not check).
+A value written `member (paper: "words")` gives the paper's words and the member of the field's
+list recorded for them; a value in quotation marks alone is the paper's words, recorded with no
+member (the reason slot may say how the drafter read them).
 A line whose field ends in `[<part>]` gives the value for that part of the paper's data only (a
-derived measure, an analysis or part of the paper, a data type, a scanner or site, or a named
-preprocessing variant, in the paper's words). A line without `[...]` gives a value for ALL of the
+derived measure, an analysis or part of the paper, a data type, a dataset, cohort or sample, a
+scanner or site, or a named preprocessing variant, in the paper's words). A line without `[...]` gives a value for ALL of the
 paper's data.
 
 ## Your verdict for EVERY line
@@ -74,7 +77,7 @@ For "wrong" and "missed": better_value = what the field should say, in the paper
 EXACTLY from the methods text. For "supported": relied_on may repeat the drafter's sentence.
 reason = one sentence.
 
-Scope (restated 2026-11-02): the preprocessing of the functional (BOLD) data, AND the structural
+Scope: the preprocessing of the functional (BOLD) data, AND the structural
 steps that feed the fMRI analysis -- brain extraction; segmentation used for masks or nuisance
 regressors; bias-field (intensity inhomogeneity) correction; the structural image as the target of
 the functional data's registration. Structural-only analyses (morphometry, diffusion, tractography)
@@ -90,7 +93,7 @@ analysis: registration, segmentation, brain extraction, bias-field correction, m
 denoising, ...), false if only for a structural-only analysis, statistics, visualization,
 prediction or stimulus presentation.
 
-## Preprocessing statements no draft line captures (added 2026-11-02)
+## Preprocessing statements no draft line captures
 unplaced: a list of the preprocessing statements in the methods text -- in the scope above -- that
 NO draft line captures: a step, a parameter, a threshold, a filter, a branch of the pipeline that
 the draft has nowhere to put or did not put anywhere. Do NOT list a statement a draft line already
@@ -173,10 +176,18 @@ def _fmt(value: Any) -> str:
     return _fmt_value(value)
 
 
-def compact_draft(preprocessing: Any) -> str:
+def compact_draft(preprocessing: Any, notes: dict[str, str] | None = None) -> str:
     """One line per TARGETED field (untargeted fillers omitted), full quotes, plus the software
     mentions and the stated step order -- the draft the verifier checks (§3: full, untruncated
-    quotes, which avoids the misreading the author caught on chen)."""
+    quotes, which avoids the misreading the author caught on chen).
+
+    ``notes`` (D4, 2026-11-26, the author's ruling C7): field path, or ``path[part]``, to the
+    sentences about an extracted value whose member the member check did not take: the table
+    reads another, a rule of the field keeps it off the words, the words are a family term, or
+    the number it stands for is not there (extractor.member_notes). They are printed in the
+    line's reason slot, so the checking pass sees why the value has no member. Without notes
+    the draft is as it was."""
+    notes = notes or {}
     from extractor_mvp.citation_hop import json_safe
     from extractor_mvp.render import flatten
 
@@ -186,7 +197,7 @@ def compact_draft(preprocessing: Any) -> str:
             continue
         if r.state == "VARIED":
             # fork F1 (2026-11-11): one line per part, so each is judged as part of the value
-            lines.extend(_variant_draft_lines(r))
+            lines.extend(_variant_draft_lines(r, notes))
             continue
         if r.state == "EXTRACTED":
             state, value = "extracted", _fmt(r.value)
@@ -205,7 +216,7 @@ def compact_draft(preprocessing: Any) -> str:
             state = "unverifiable" if base in _UNVERIFIABLE_GAP_BASES else "not reported"
             value = "-"
         quote = json_safe(" ".join((r.span_text or "").split()))  # no double quote to copy back
-        reason = r.left_missing_reason or ""
+        reason = r.left_missing_reason or (notes.get(r.path, "") if state == "extracted" else "")
         lines.append(f'{r.path} | {state} | {value} | quote: "{quote}" | reason: {reason}')
     for pf in getattr(preprocessing, "software_mentions", None) or []:
         if pf.extraction.status == "EXTRACTED":
@@ -232,7 +243,7 @@ def compact_draft(preprocessing: Any) -> str:
     return "\n".join(lines)
 
 
-def _variant_draft_lines(r: Any) -> list[str]:
+def _variant_draft_lines(r: Any, notes: dict[str, str] | None = None) -> list[str]:
     """A VARIED row's draft lines: ``<field>[<part>]``, its value and its own quote."""
     from extractor_mvp.citation_hop import json_safe
     from extractor_mvp.render import _variant_value, variant_key
@@ -240,7 +251,11 @@ def _variant_draft_lines(r: Any) -> list[str]:
     out = []
     for v in r.variants or []:
         quote = json_safe(" ".join(v.span_text.split()))
-        reason = "" if v.verified else "the words for the part are not in the quote"
+        # D4: a part's note stands in the reason slot; a part whose words are not in the quote
+        # says so first, as before, and keeps its note after it
+        note = (notes or {}).get(variant_key(r.path, v.applies_to), "")
+        unverified = "" if v.verified else "the words for the part are not in the quote"
+        reason = "; ".join(part for part in (unverified, note) if part)
         out.append(
             f"{variant_key(r.path, v.applies_to)} | extracted | "
             f"{_variant_value(r, v, mark_unmatched=False)} | "
@@ -324,10 +339,12 @@ def run_verifier(
     client: Any | None = None,
     draft: str | None = None,
     text: str | None = None,
+    notes: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """One ``create()`` after the draft exists. Returns the verifier record (a plain dict, stored
     beside the record as ``verifier``); never raises. ``draft`` replaces :func:`compact_draft` for a
-    draft that is not a whole ``Preprocessing`` (the citation hop's scoped fields).
+    draft that is not a whole ``Preprocessing`` (the citation hop's scoped fields). ``notes``
+    (D4) go to :func:`compact_draft`.
 
     ``text`` (2026-11-05, fix 1a): the text the checking pass reads and resolves its sentences
     against, when it is not the methods slice -- the full paper when the slice is suspicious. The
@@ -346,7 +363,7 @@ def run_verifier(
 
     text = json_safe(text)
     if draft is None:
-        draft = compact_draft(preprocessing)
+        draft = compact_draft(preprocessing, notes)
     known_fields = {line.split(" | ", 1)[0] for line in draft.splitlines()}
     try:
         client = client or build_client()
