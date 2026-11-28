@@ -6400,3 +6400,48 @@ Commits here: `f13b9ad`, then this entry.
   on the committed tree before the push. CI on `77bf082`: both jobs passed.
 
 Commits here: `a0f445c`, `77bf082`, then this entry.
+
+## 2026-11-28 (2) — D4b: six rulings built; no table work before the run
+
+- **The author's rulings (2026-11-28).** Shown the open decisions C15 to C44, the author asked:
+  "did we go too far into text matching again". Six of them were then explained (C30, C36, C37,
+  C40, C41, C43), and the author answered: "ok approve - please STOP complicating".
+  - Read as the ruling on those six, each as recommended.
+  - No alias, block or matching rule is added before the run. C15 to C20, C31 and the fourth
+    and fifth items of C44 wait for what the run shows.
+  - Nothing else is ruled.
+- `30e00c8` — the change (8 files).
+  - C37: calls T and S carry the shared call's sentence, that "-" is also for a term that does
+    not say which member.
+  - C41: B7 holds "for the step the sentence names", and its parameters are missing "unless the
+    sentence attributes the step to a citation or a pipeline", in calls T and S and in the
+    checking pass. The per-acquisition prefix says that it holds over the rule on datasets
+    that are preprocessed differently.
+  - C36: on the warp's line, a registration in several stages takes the class of its last
+    stage.
+  - C30: the request schema of each of the twelve response models is hash-pinned in
+    `tests/test_prompt_pin.py`.
+  - C43: `term_audit.py` and `reresolve_terms.py` read `temporal_standardization.method`, by its
+    member tokens.
+  - C40: the prompt wording D4 wrote stands as written.
+  - Re-pinned, each with a dated note and the superseded hash: TEMPORAL_VOLUME_PROMPT
+    `93ac9ede4d22e4ad203ae1b077344941d1affdd4c50b7c8ee5f7c360e882bb92`, SPATIAL_PROMPT
+    `244516a18157aa8276c103325d9af7174fb85e8e0b129bacfe9922d065ed3c80`, VERIFIER_PROMPT
+    `ef90ca96aa0b9f7816f0c11abfd7368c158bcb3c351ee9386724bb6d3557bcd3`,
+    PER_ACQUISITION_EXTRACTION_PROMPT
+    `7fcf0eefcb279b2c92c996e6e0ba71d87a4672cfbd284a81f088469e8512e36e`. EXTRACTION_PROMPT,
+    MOTION_METHOD_PROMPT and the twelve request schemas did not move. The new vintage is not
+    yet drawn.
+- `4837a9d` — the design note: the ruling in section 0, and D4b as built in Part D.
+- **Gates**, the D4 tree as committed (`a0f445c`) against this one, on stored records:
+  re-resolve (150 files), re-render (376 files), the checking pass's draft, the migrated
+  documents (1,010) and the scorer reports (73 files) are identical. The audit report gains
+  the stored wordings of the one field (32 lines added). Log:
+  `extractor_mvp/results/d4_gates_2026-11-26/gates/2_gates_d4b.log` (gitignored).
+- **Checks:** extractor_mvp 2,693 passed (2 live skipped), root 375, run again on the committed
+  tree before the push; pre-commit clean on the second pass (the first sorted one import and
+  reformatted two files). CI on `4837a9d`: both jobs passed. On the author's word no review
+  agents and no mutation run were used for this step.
+- **Not done:** no extraction was run, and no model call was made.
+
+Commits here: `30e00c8`, `4837a9d`, then this entry.
