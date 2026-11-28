@@ -80,8 +80,9 @@ The step's parameter fields are asked ONLY when `<step>_performed` is "yes" or u
   without stating it is "deferred" (same rule as above).
 
 A sentence that names a step as done, without any detail ("the data were denoised", "images were
-coregistered"), states that the step was performed: `<step>_performed` is "yes" with that
-sentence; its parameters are "missing".
+coregistered"), states that the step was performed, for the step the sentence names:
+`<step>_performed` is "yes" with that sentence; its parameters are "missing", unless the sentence
+attributes the step to a citation or a pipeline.
 
 A pipeline's defaults: when the text says preprocessing used a pipeline's default steps or
 settings ("the default preprocessing pipeline of <toolbox>"), every parameter the text does not
@@ -123,6 +124,8 @@ member.
   included, for something the text does not say.
 - A tool or method the list does not name: where "other" is listed, value = the paper's words
   for it and member = other; where "other" is not listed, member = "-".
+- "-" is also for a term that does not say which one (a generic term, a family name without its
+  variant).
 - A list field: value = the items, each in the paper's words copied from your quote, separated
   by semicolons; member = one member per item, in the same order, separated by semicolons ("-"
   for an item no member fits).
@@ -360,7 +363,8 @@ normalization_method: the TOOL that performed the registration to the template. 
   package named for the whole analysis is NOT this field, unless the text says this step ran in it.
 normalization_warp: the class of the transform to the template. members: rigid (6 degrees of
   freedom), affine (12 degrees of freedom), nonlinear. A stated count other than 6 or 12 ("9
-  degrees of freedom") is returned in the paper's words, with member "-".
+  degrees of freedom") is returned in the paper's words, with member "-". For a registration in
+  several stages, the member is the class of the last stage.
 
 ## Distortion correction (distortion_correction) -- field AND gradient nonlinearity
 D.3 asks: "Use of any distortion correction due to field or gradient nonlinearity"; gradient

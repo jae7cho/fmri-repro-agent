@@ -45,8 +45,9 @@ Rules for every field:
 #: build, where the sentence stood in PREPROCESSING_RULES). Neither example sentence is a paper's.
 STEP_NAMED_RULE = """\
 - A sentence that names a step as done, without any detail ("the data were denoised", "images were
-  coregistered"), states that the step was performed: the step's performed is "yes" with that
-  sentence; its parameters are missing.
+  coregistered"), states that the step was performed, for the step the sentence names: the step's
+  performed is "yes" with that sentence; its parameters are missing, unless the sentence
+  attributes the step to a citation or a pipeline.
 """
 
 _SUPPLEMENT_RULE = "- When the main text and a supplement's automatically generated pipeline"

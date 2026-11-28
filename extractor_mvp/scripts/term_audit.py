@@ -2,7 +2,7 @@
 """The standing audit of the vocabulary terms in stored records, no model call (B12 of
 DESIGN_prompt_schema_2026-11; the audits of 2026-11-24 and D1 made standing).
 
-Run it after every extraction run, before scoring. For the 41 vocabulary fields it reports:
+Run it after every extraction run, before scoring. For the 42 vocabulary fields it reports:
 
 1. **The table self-check.** Every alias, given as the wording, must resolve to its own member.
    D1 found 15 of 448 that did not; ``tests/test_resolver_d2b.py`` holds the same check as a test.
@@ -80,6 +80,7 @@ from extractor_mvp.coverage_extractor import (
 )
 from extractor_mvp.coverage_fields import (
     COVERAGE_SPECS,
+    SHARED_VOCABULARY_FIELDS,
     TERM_RULES,
     alias_is_whole_wording,
     resolve_shared,
@@ -108,7 +109,8 @@ def is_held_out(paper: str) -> bool:
 @dataclasses.dataclass(frozen=True)
 class Field:
     """One vocabulary field: 37 are resolved by ``extractor._resolve_term`` (the coverage calls),
-    4 by ``coverage_fields.resolve_shared`` with the exact-member fallback (the shared call)."""
+    4 by ``coverage_fields.resolve_shared`` with the exact-member fallback (the shared call), and
+    the shared call's temporal_standardization.method by its member tokens alone."""
 
     dotted: str
     is_list: bool
@@ -138,8 +140,10 @@ def vocabulary() -> dict[tuple[str, str], Field]:
                 shared=False,
             )
     for _attr, field_id, dotted, literal_type, _t in ex._FIELD_SPECS:
-        if literal_type is not None and field_id in SYNONYMS_BY_FIELD:
-            syns, under = SYNONYMS_BY_FIELD[field_id]
+        if literal_type is not None:
+            # temporal_standardization.method has members and no alias table: it resolves by
+            # its member tokens alone (decision C43, the author's ruling of 2026-11-28)
+            syns, under = SYNONYMS_BY_FIELD.get(field_id, ({}, None))
             kind = dotted.split(".", 1)[0]
             out[(kind, field_id)] = Field(
                 dotted, False, tuple(typing.get_args(literal_type)), syns, under, literal_type, True
@@ -168,15 +172,16 @@ def resolve(
     read their table and then their blocks (``coverage_fields.resolve_shared``, D2c)."""
     if field.shared:
         out: list[tuple[str | None, str]] = []
+        tabled = field.dotted in SHARED_VOCABULARY_FIELDS
         for w in words:
-            r = resolve_shared(field.dotted, w, value_context)
-            if r.status == "resolved":
+            r = resolve_shared(field.dotted, w, value_context) if tabled else None
+            if r is not None and r.status == "resolved":
                 out.append((r.resolved, "resolved"))
             elif w in field.members:
                 out.append((w, "resolved"))
             else:
-                status = "underspecified" if r.status == "underspecified" else "unrecognized"
-                out.append((None, status))
+                family = r is not None and r.status == "underspecified"
+                out.append((None, "underspecified" if family else "unrecognized"))
         return out
     if field.is_list:
         terms = ex._resolve_term_list(words, field.literal_type, field.table, field.dotted)

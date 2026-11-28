@@ -44,6 +44,7 @@ from extractor_mvp.extraction_result import (
 from extractor_mvp.extractor import (
     _FIELD_SPECS,
     EXTRACTION_PROMPT,
+    PER_ACQUISITION_EXTRACTION_PROMPT,
     ExtractionDiagnostic,
     PreprocessingExtraction,
     _checked_term,
@@ -3573,8 +3574,9 @@ def _reworded(sentence: str, *changes: tuple[str, str]) -> str:
 def test_b7_and_b8_are_the_rulings_sentences_in_the_prompts_words_for_the_statuses() -> None:
     """B7's and B8's sentences as the design note rules them, and every change the prompts make
     to them: double quotation marks, the prompts' words for a status, the three fields of a
-    deferral, a label, and a placeholder where the ruling's example names a toolbox. Nothing
-    else differs (the review of D4's seventh build: two connectives did)."""
+    deferral, a label, a placeholder where the ruling's example names a toolbox, and the two
+    clauses the ruling of 2026-11-28 on C41 adds to B7. Nothing else differs (the review of
+    D4's seventh build: two connectives did)."""
     b7 = (
         "A sentence that names a step as done, without any detail ('the data were denoised', "
         "'images were coregistered'), states that the step was performed: `<step>_performed` "
@@ -3590,11 +3592,21 @@ def test_b7_and_b8_are_the_rulings_sentences_in_the_prompts_words_for_the_status
         "('the data were denoised', 'images were coregistered')",
         '("the data were denoised", "images were coregistered")',
     )
+    named = ("was performed:", "was performed, for the step the sentence names:")
+    unless = ", unless the sentence attributes the step to a citation or a pipeline."
     b7_calls = _reworded(
-        b7, quotes, ("= yes with", 'is "yes" with'), ("are missing.", 'are "missing".')
+        b7,
+        quotes,
+        named,
+        ("= yes with", 'is "yes" with'),
+        ("are missing.", 'are "missing"' + unless),
     )
     b7_checking = _reworded(
-        b7, quotes, ("`<step>_performed` = yes with", 'the step\'s performed is "yes" with')
+        b7,
+        quotes,
+        named,
+        ("`<step>_performed` = yes with", 'the step\'s performed is "yes" with'),
+        ("are missing.", "are missing" + unless),
     )
     b8_calls = _reworded(
         b8,
@@ -3618,6 +3630,46 @@ def test_b7_and_b8_are_the_rulings_sentences_in_the_prompts_words_for_the_status
     checking = " ".join(VERIFIER_PROMPT.replace("\n  ", "\n").split())
     assert checking.count("- " + b7_checking) == 1
     assert "pipeline's default" not in VERIFIER_PROMPT  # B8 is ruled for calls T and S
+
+
+def test_the_prompts_carry_the_sentences_ruled_on_2026_11_28() -> None:
+    """C37: calls T and S say that "-" is also for a term that does not say which member, in
+    the shared call's words. C36: the warp of a registration in several stages is the class of
+    its last stage. C41: the per-acquisition prefix holds over the rule on datasets that are
+    preprocessed differently."""
+    which = (
+        '"-" is also for a term that does not say which one (a generic term, a family name '
+        "without its variant)."
+    )
+    for prompt in (TEMPORAL_VOLUME_PROMPT, SPATIAL_PROMPT):
+        assert " ".join(prompt.split()).count(which) == 1
+    assert which.removeprefix('"-" is also ') in " ".join(EXTRACTION_PROMPT.split())
+    stages = "For a registration in several stages, the member is the class of the last stage."
+    assert " ".join(SPATIAL_PROMPT.split()).count(stages) == 1
+    prefix = PER_ACQUISITION_EXTRACTION_PROMPT[: -len(EXTRACTION_PROMPT)]
+    assert "return only what applies to THIS acquisition" in " ".join(prefix.split())
+
+
+def test_the_scripts_read_the_fifth_member_field_of_the_shared_call(tmp_path: Path) -> None:
+    """temporal_standardization.method has members and no alias table (C43, ruled 2026-11-28).
+    The two scripts read it by its member tokens: the audit lists a member that is the model's
+    reading with that flag, and reresolve_terms.py leaves the record as stored."""
+    dotted = "temporal_standardization.method"
+    field = ta.vocabulary()[("temporal_standardization", "method")]
+    assert field.shared and field.synonyms == {}
+    assert ta.resolve(field, ["voxel_temporal_zscore"]) == [("voxel_temporal_zscore", "resolved")]
+    assert ta.resolve(field, ["z-scored"]) == [(None, "unrecognized")]
+    pf, diag = _shared(
+        dotted, "z-scored", "The time series were z-scored.", "voxel_temporal_zscore"
+    )
+    assert _read(pf) == [("z-scored", "voxel_temporal_zscore", "model_mapped")] and diag is None
+    step = {"kind": "temporal_standardization", "method": pf.model_dump(mode="json")}
+    record = json.loads(json.dumps({"preprocessing": {"steps": [step]}, "diagnostics": []}))
+    assert sum(rr.reresolve_record(json.loads(json.dumps(record))).values()) == 0
+    (tmp_path / "papers").mkdir()
+    (tmp_path / "papers" / "paper_a.json").write_text(json.dumps(record), encoding="utf-8")
+    text = ta.render(ta.audit([tmp_path]), [tmp_path])
+    assert "| z-scored | voxel_temporal_zscore | 1 | the model's member |" in text.splitlines()
 
 
 def test_the_supplement_rule_names_the_line_the_batch_writes() -> None:

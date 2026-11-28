@@ -2498,7 +2498,9 @@ this acquisition — shared values will be detected automatically.
 
 If a preprocessing step is described only for a different acquisition (e.g.,
 "the HCP data, but not ABCD, was projected to fsLR"), do NOT extract that
-value for this acquisition — use status="missing" for that field.
+value for this acquisition — use status="missing" for that field. In this
+call that holds over the rule below on datasets that are preprocessed
+differently: return only what applies to THIS acquisition.
 
 """
     + EXTRACTION_PROMPT

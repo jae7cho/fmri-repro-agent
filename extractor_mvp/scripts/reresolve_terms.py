@@ -5,7 +5,8 @@
 A stored record keeps the member its term was resolved to when it was extracted. After a resolver
 change (the whole-word alias rule, the field rules in ``coverage_fields.TERM_RULES``, the longer
 alias winning) the stored member and the current code disagree. For every vocabulary field (the 37
-coverage fields, 35 until D4, and, since D2b, the 4 fields of the shared call; single terms and
+coverage fields, 35 until D4, and the 5 fields of the shared call that have members, 4 from D2b until
+2026-11-28; single terms and
 term lists, extracted or varied), this re-runs the resolver on the stored paper's words and writes the record,
 otherwise unchanged, to ``--out``. The paper's words are never changed; only ``resolved`` and
 ``resolution`` are. A term stored as ``other`` is left as stored (its "other (phrase)" wrapper is

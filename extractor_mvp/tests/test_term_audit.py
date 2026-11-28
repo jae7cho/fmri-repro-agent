@@ -46,10 +46,11 @@ def test_the_tables_pass_their_self_check() -> None:
     assert checked >= 448 and failures == []
 
 
-def test_the_vocabulary_is_37_coverage_fields_and_4_shared() -> None:
-    # 35 until D4 (2026-11-26, B2) added the method and the warp of spatial normalization
+def test_the_vocabulary_is_37_coverage_fields_and_5_shared() -> None:
+    # 35 until D4 (2026-11-26, B2) added the method and the warp of spatial normalization; the
+    # shared call's fifth, temporal_standardization.method, since 2026-11-28 (C43)
     fields = ta.vocabulary().values()
-    assert sum(not f.shared for f in fields) == 37 and sum(f.shared for f in fields) == 4
+    assert sum(not f.shared for f in fields) == 37 and sum(f.shared for f in fields) == 5
 
 
 def test_spans_are_joined_in_text_order_not_stored_order() -> None:

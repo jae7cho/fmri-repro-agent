@@ -49,8 +49,10 @@ _PINNED = {
     #: UPDATED 2026-11-11 (pre-rerun item 3; a vintage event, deliberate): VARIANT_RULES says a part names a subset of the paper's data or analyses (a measure, a data type, a dataset, a named variant) and a value is never a part. First drawn on corpus_full_v3. Superseded value was b80e3b01dfa1036e827b2e0107977af72ffff7fc91ec690449d1b31d643520e7.
     #: UPDATED 2026-11-26 (DESIGN_prompt_schema_2026-11 step D4, the author's rulings of 2026-11-24 and 2026-11-25; a vintage event, deliberate): inherits EXTRACTION_PROMPT's change. Not
     #: yet drawn. Superseded value was 16df4476e82cbf45ed8758c392578e0ff903d989ee2bf2fe2e3fe3e34b885c8c.
+    #: UPDATED 2026-11-28 (DESIGN_prompt_schema_2026-11, the author's ruling of that day on C36, C37 and C41; a vintage event, deliberate): the prefix holds over the rule on datasets that are preprocessed differently (C41). Not
+    #: yet drawn. Superseded value was af4d89c4942a313188aa8704ed7d136c8263a71c5d09eb9eb04820575159ed7d.
     "PER_ACQUISITION_EXTRACTION_PROMPT": (
-        "af4d89c4942a313188aa8704ed7d136c8263a71c5d09eb9eb04820575159ed7d"
+        "7fcf0eefcb279b2c92c996e6e0ba71d87a4672cfbd284a81f088469e8512e36e"
     ),
     #: The motion stanza, pinned 2026-10-21 BEFORE the reachability probe runs. This is what makes
     #: prereg C2 ("committed BEFORE the run") and C21 ("the vocabulary may not be extended after
@@ -223,7 +225,9 @@ _PINNED = {
     #: UPDATED 2026-11-11 (pre-rerun item 3; a vintage event, deliberate): VARIANT_RULES says a part names a subset of the paper's data or analyses (a measure, a data type, a dataset, a named variant) and a value is never a part. First drawn on corpus_full_v3. Superseded value was 1324cc79e8c5f29cf3f1c0ba8f3e24ffb6a12c7e9ce75fbc98d575c534a0a9d1.
     #: UPDATED 2026-11-26 (DESIGN_prompt_schema_2026-11 step D4, the author's rulings of 2026-11-24 and 2026-11-25; a vintage event, deliberate): every line of a field that has members lists them after "members:", and the rule "Fields with members" asks for the paper's words and the member (C7, B5); a pipeline is not a step's tool unless the text says the step ran in it (B4, five lines); a step named without detail is performed (B7) and a pipeline's defaults are deferred (B8), in the shared rules of calls T and S; "none" only when the text says so (three lines), the threshold format and the member global_signal (C9), the member 12param (B1); B3, B13 and B10 as on EXTRACTION_PROMPT. Not
     #: yet drawn. Superseded value was 466991d8cc4e24b6b17fa1bfbb6fd97002df92cb96e375b9b20043ca474c8b81.
-    "TEMPORAL_VOLUME_PROMPT": "1911edb9b2b8c1f84b59e56e4ae1e2f7b0b501e14f45f999fc448ef02cc44fa0",
+    #: UPDATED 2026-11-28 (DESIGN_prompt_schema_2026-11, the author's ruling of that day on C36, C37 and C41; a vintage event, deliberate): "-" for a term that does not say which member (C37); B7 holds for the step its sentence names, and not where the sentence gives the step to a citation or a pipeline (C41). Not
+    #: yet drawn. Superseded value was 1911edb9b2b8c1f84b59e56e4ae1e2f7b0b501e14f45f999fc448ef02cc44fa0.
+    "TEMPORAL_VOLUME_PROMPT": "93ac9ede4d22e4ad203ae1b077344941d1affdd4c50b7c8ee5f7c360e882bb92",
     #: UPDATED 2026-10-28, the author's item 4: coregistration method = the tool, cost_function =
     #: bbr | mutual_information | correlation_ratio | other. Superseded SPATIAL_PROMPT value (item 2):
     #: 95189d772ff6dbe3e547a1cff69941adf4a4f084aaab75f11b4d6d9648b42b80.
@@ -262,7 +266,9 @@ _PINNED = {
     #: UPDATED 2026-11-11 (pre-rerun item 3; a vintage event, deliberate): VARIANT_RULES says a part names a subset of the paper's data or analyses (a measure, a data type, a dataset, a named variant) and a value is never a part. First drawn on corpus_full_v3. Superseded value was c3627b3e2a8d1ac088e6746e297af28be646318847ddf7009c4e8ffefd9458b5.
     #: UPDATED 2026-11-26 (DESIGN_prompt_schema_2026-11 step D4, the author's rulings of 2026-11-24 and 2026-11-25; a vintage event, deliberate): as TEMPORAL_VOLUME_PROMPT (C7, B5, B4 on seven lines, B7, B8, B3, B13, B10); call S asks the method and the warp of spatial normalization (B2); the count rule on the coregistration transform and on the normalization warp (B9); the member fieldmap_less on the distortion method (C9); the members flirt_bbr, boundary_based and ssd on their lines, as every line lists its field's members; smoothing_approach only where the text says which (C10). Not
     #: yet drawn. Superseded value was 4145b6cb1b8bac5bd18c7b52e6fc7988d5d7a3c4721586da8a7b11f218dd3a75.
-    "SPATIAL_PROMPT": "e2f1b7d864ad972f5d6f35378a599128c5958490c18ec9579b9696c791d51ce1",
+    #: UPDATED 2026-11-28 (DESIGN_prompt_schema_2026-11, the author's ruling of that day on C36, C37 and C41; a vintage event, deliberate): as TEMPORAL_VOLUME_PROMPT (C37, C41), and the warp of a registration in several stages is the class of its last stage (C36). Not
+    #: yet drawn. Superseded value was e2f1b7d864ad972f5d6f35378a599128c5958490c18ec9579b9696c791d51ce1.
+    "SPATIAL_PROMPT": "244516a18157aa8276c103325d9af7174fb85e8e0b129bacfe9922d065ed3c80",
     #: The checking pass, pinned 2026-10-29 at its first build (DESIGN_report_v2.md §3, ratified that
     #: day). Its first run is the vintage coverage_v3; a change is a dated vintage event.
     #: UPDATED 2026-11-02, the author's item 2: the checking pass returns `unplaced` (preprocessing statements no field captured, each with its sentence and its D.3 row or "no row"; never changes a field); its scope paragraph and software question restated to the SCOPE rule of the same day (structural steps that feed the fMRI analysis in). First drawn as coverage_v4. Superseded VERIFIER_PROMPT value:
@@ -275,7 +281,9 @@ _PINNED = {
     #: First drawn on the Stage 2b re-run. Superseded value was a699d8b29209a3b3025a1e8b8675f697cd117f6ae416276bd3bcf4f2f81843ba.
     #: UPDATED 2026-11-26 (DESIGN_prompt_schema_2026-11 step D4, the author's rulings of 2026-11-24 and 2026-11-25; a vintage event, deliberate): the reason slot of a draft line may hold a note on the value, and a line shows member (paper: "words") (C7); a dataset, cohort or sample is a part (B3); B7 and B13 through CHECKING_RULES; the audit patch's text cleanups (B10). Not
     #: yet drawn. Superseded value was 99fc0645abc5afdfa512a6d0f9f18f35811d0f983f4ee0b84912eb7c0ead01a4.
-    "VERIFIER_PROMPT": "7e8c457ff318ebb6a9d574fe1279c8624413d6f41af1c508a6f2eef338d2e09f",
+    #: UPDATED 2026-11-28 (DESIGN_prompt_schema_2026-11, the author's ruling of that day on C36, C37 and C41; a vintage event, deliberate): B7 as in calls T and S (C41, through CHECKING_RULES). Not
+    #: yet drawn. Superseded value was 7e8c457ff318ebb6a9d574fe1279c8624413d6f41af1c508a6f2eef338d2e09f.
+    "VERIFIER_PROMPT": "ef90ca96aa0b9f7816f0c11abfd7368c158bcb3c351ee9386724bb6d3557bcd3",
 }
 
 #: The frozen per-step phrase table behind the ``performed`` support check (item 2, 2026-10-28):
@@ -397,12 +405,13 @@ def test_the_three_pre_existing_hashes_did_not_move_with_the_coverage_calls() ->
     motion stanza did not move. They moved again on 2026-11-26 with step D4 of
     DESIGN_prompt_schema_2026-11 (the term and its member, and the rulings it carries); the
     values before that were 0c547c67…c94c5857 / 16df4476…4b885c8c, and the motion stanza
-    did not move."""
+    did not move. The per-acquisition prompt moved alone on 2026-11-28, with one sentence in its
+    prefix (C41); its value before that was af4d89c4…59ed7d."""
     assert _PINNED["EXTRACTION_PROMPT"] == (
         "1981f3873077f8dd28ee49134ac5521dd95528cbe341d55ebe95b1a0c0440bfa"
     )
     assert _PINNED["PER_ACQUISITION_EXTRACTION_PROMPT"] == (
-        "af4d89c4942a313188aa8704ed7d136c8263a71c5d09eb9eb04820575159ed7d"
+        "7fcf0eefcb279b2c92c996e6e0ba71d87a4672cfbd284a81f088469e8512e36e"
     )
     assert _PINNED["MOTION_METHOD_PROMPT"] == (
         "b00937747b00f0f7dc46d6e68d54deca95d860e5b6c3b3e03542f07866f43837"
@@ -517,3 +526,77 @@ def test_the_fmri_gate_prompt_is_hash_pinned() -> None:
 
     got = hashlib.sha256(FMRI_GATE_PROMPT.encode("utf-8")).hexdigest()
     assert got == _PINNED_FMRI_GATE_PROMPT, f"FMRI_GATE_PROMPT changed: {got}{_VINTAGE_NOTE}"
+
+
+#: The request schemas (decision C30 of DESIGN_prompt_schema_2026-11, the author's ruling of
+#: 2026-11-28). The tool schema that instructor sends for a response model holds text the model
+#: reads (the class docstring, the field descriptions), and no prompt hash moves when that text
+#: changes. sha256 of that payload for each of the twelve response models, pinned 2026-11-28.
+#: Updating a value is a vintage event, as for a prompt.
+_PINNED_REQUEST_SCHEMAS = {
+    (
+        "extractor",
+        "PreprocessingExtraction",
+    ): "21a7f7ae163b7552c2fbc69a2a441b11da91f815fac137bdd2bf9afbf574b063",
+    (
+        "extractor",
+        "MotionMethodExtraction",
+    ): "619b2b726d8bd80cc0655b556c676677ee64ed0d2a9e852f5ff2d5e160debafd",
+    (
+        "coverage_extractor",
+        "TemporalVolumeExtraction",
+    ): "77216805632d21ef13c846055ff50a029425c49ff5e8f03c06562e13c843592a",
+    (
+        "coverage_extractor",
+        "SpatialExtraction",
+    ): "29eae92bb122e64a010160da5d1470ba62ec56cc8eb3ed102dde1aa8eb473a69",
+    (
+        "verifier",
+        "VerifierExtraction",
+    ): "788cc0489cb054e417e847ddb6b0e0efa042d0241b73bbc12a325e60e8f97558",
+    (
+        "citation_hop",
+        "HopTemporalExtraction",
+    ): "ff598ffa14809ae6ad734a5d9814ec044ec54841de3cff9c379d2aee98a66c84",
+    (
+        "citation_hop",
+        "HopSpatialExtraction",
+    ): "b6714df396a23a58fa30079ff4d320b8ca86c346d72a785e54c69dc538e435cc",
+    (
+        "citation_hop",
+        "CitingReleases",
+    ): "9f56b45f58b6ef45c05afacb7ff09c052161631d5cb5e2020da6c7f9bc530001",
+    (
+        "software_scan",
+        "MentionUse",
+    ): "7dc534d0e7d934271340d35e21d092321e2e951b9a5b60c021ceef096c864ef0",
+    (
+        "fmri_gate",
+        "FmriGateAnswer",
+    ): "f7ba5cde9d3d826cba6cefbab3f23d55f5d07bed3c56e2c178310acc7be893e9",
+    (
+        "resolution_call",
+        "ResolutionAnswer",
+    ): "46c202c7155b4e7007310992c536b6407e2a5fc335ca5ff6239e21314fa360a5",
+    (
+        "acquisition_discovery",
+        "_LLMAcquisitionList",
+    ): "ec254b0df780e8475b60a50455d45fc69878355833d7ec9e4d47352f96ff51c8",
+}
+
+
+def test_the_request_schemas_are_hash_pinned() -> None:
+    import importlib
+    import json
+
+    import instructor
+    from instructor.processing.response import handle_response_model
+
+    for (module, name), pinned in _PINNED_REQUEST_SCHEMAS.items():
+        model = getattr(importlib.import_module(f"extractor_mvp.{module}"), name)
+        _, kwargs = handle_response_model(model, mode=instructor.Mode.TOOLS)
+        payload = {"tools": kwargs.get("tools"), "tool_choice": kwargs.get("tool_choice")}
+        got = hashlib.sha256(json.dumps(payload, sort_keys=True, indent=1).encode()).hexdigest()
+        assert got == pinned, (
+            f"the request schema of {name} changed: {got} != {pinned}{_VINTAGE_NOTE}"
+        )
