@@ -6445,3 +6445,71 @@ Commits here: `a0f445c`, `77bf082`, then this entry.
 - **Not done:** no extraction was run, and no model call was made.
 
 Commits here: `30e00c8`, `4837a9d`, then this entry.
+
+## 2026-11-29 — the 17 fully labelled papers run on the API and on the author's plan; unread supplements; a second pairing of software names
+
+- **The run of 2026-11-28**, on the author's word ("run the 17"): `6968a9d` in a pinned worktree
+  with the three-line effort switch of design note B10 (not committed), Fable 5.2 at effort medium
+  on the Anthropic API, GROBID text, six corpus folders. 17 records, 227 calls, 0 retries, 0 parse
+  errors, USD 37.57 metered. silchenko_2023 has status `methods_not_found` and was read whole.
+  - Pinned scorers, label rows: 229 agree, 104 disagree, 93 missed, 15 collapsed, 2 split. On the
+    12 papers that have a record in arm B of 2026-11-15: 179 / 61 / 65 / 15 / 1, against arm B's
+    173 / 64 / 66 / 15 / 3.
+  - Term audit: the model's member and the table's named two different members 0 times; the
+    member check wrote 4 notes in all.
+  - `extractor_mvp/results/run17_2026-11-28/` (gitignored) holds the runner and the scores.
+- **The same 17 through the Claude Code CLI on the author's plan**, 2026-11-29, on the author's
+  word: `6968a9d`, the worktree not edited; each model call sent as one `claude -p` (2.1.309,
+  effort medium, prompt caching off) in place of `litellm.completion`. 228 calls, 0 failed, 0
+  re-asks, tokens worth USD 38.37 at the API's prices, nothing billed.
+  - Label rows: 223 / 115 / 88 / 15 / 2. Against the API run, 24 of 426 rows changed verdict
+    (the 17 paper-level software states are not among the 426): 5 to agree, 10 from agree.
+  - What the CLI sends that the API run did not: a one-line system prompt, an environment note
+    after the prompt, and the tool under the CLI's own name and description. In the ten requests
+    of bassett_2011 the schema equals the response model's, and the effort setting is the same
+    (captured against a local stand-in, in key mode; the request under the plan login was not
+    seen).
+  - The usage meter rose from 34 % to 45 % of the weekly Fable limit while 16 of the papers ran.
+    Two other sessions of the account were active, so the run's share is not known.
+  - `extractor_mvp/results/run17cc_2026-11-29/` (gitignored).
+- **The 214 rows of the API run that do not agree, sorted by mechanism** from the scorers' own
+  reports (no row was checked against a paper's text): three papers with several datasets 69;
+  "deferred" on one side only 43; software 38 (30 packages missed, 8 paper-level states); the
+  resting-state feature card, which the extractor does not fill, 18; partially_reported against
+  reported 18; motion, where the label is a named tool and the record's `method` holds an
+  operation's words, 6; other state disagreements 11; other missed or split rows 11.
+- `a7c1802` — supplements.
+  - `batch.load_supplement` read only `<stem>_supp.pdf`. A `<stem>_SI.pdf` is read too when no
+    `_supp` file is there. Yang_2025's and Bassett_2011's are the two supplements of the corpus
+    under that ending; neither had been read.
+  - `methods_finder.find_supplement_mri_section`: when an MRI heading is found, the slice starts
+    at it or, earlier, at the first paragraph that opens with one of the same words. In
+    Yang_2025's supplement the heading of the fMRI section is one line with its paragraph, and
+    the slice began at "Diffusion MRI data processing" below it. The finder of `6968a9d` and this
+    one, on the eight supplement PDFs of the corpus: seven are read, and the slice differs for
+    Yang_2025 alone (start 6599 to 2457).
+  - Re-run on the plan of bassett_2011 and yang_2025, from a worktree at `6968a9d` carrying this
+    diff. yang_2025's 33 label rows (its paper-level software state apart) go from 2 agree, 8
+    disagree, 23 missed to 11, 6, 13 and 3 collapsed. bassett_2011's 21 rows go from 16, 2, 3 to
+    15, 2, 4. With the two records in place of the plan run's, the 17 papers read
+    230 / 114 / 79 / 18 / 2.
+  - sims_2021's supplement holds figures and about 300 characters of text; it is not a case.
+- `3ae3de6` — `scripts/posthoc_software_pairing.py`, a second reading beside the pinned software
+  scorer, on the author's approval of 2026-11-29. Not pre-registered; the pinned scorer is
+  imported and not changed. A label package it left missed is paired with a record package it
+  left unmatched when the tool table reads both names as one tool, or one name is a whole-word
+  phrase of the other. Over the 67 label packages of the 17 papers: the API run has 30 missed as
+  scored, and the second pairing adds 11 (the state agrees for 8, disagrees for 3); the plan run
+  32 and 10 (6, 4); the plan run with the two re-run records 31 and 11 (7, 4).
+- **Checks:** extractor_mvp 2,699 passed (2 live skipped), root 375, run on the committed tree
+  before the push; pre-commit clean on the second pass (the first reformatted the two new
+  files). Controls, both run: with the lookup as it was, the `_SI` file is not found; with the
+  finder as it was, the new slice test fails. No review agents and no mutation run, on the
+  author's word of 2026-11-28.
+- **Not done:** no prompt changed and no pin moved. The motion labels' `resolved_tool` is blank
+  for the 17 papers, so `score_motion_resolved.py` scores none of them. The rule for "deferred"
+  against "not reported" and the per-dataset rows are not started.
+
+`extractor_mvp/results/fix1_supplements_2026-11-29/` (gitignored) holds the re-run and the tables.
+
+Commits here: `a7c1802`, `3ae3de6`, then this entry.
