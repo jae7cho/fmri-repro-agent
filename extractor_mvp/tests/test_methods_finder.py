@@ -345,6 +345,50 @@ def test_a_supplement_slice_under_the_floor_is_read_whole() -> None:
     assert find_supplement_mri_section(long_enough).found_via == "header_match"
 
 
+def test_a_heading_joined_to_its_paragraph_starts_the_slice_earlier() -> None:
+    """2026-11-29, Yang_2025_SI: the fMRI section's heading is one line with its paragraph, and
+    the first heading-shaped MRI line is the next section's."""
+    joined = (
+        "Structural and functional MRI data processing HCP-YA and HCP-D preprocessing Minimally "
+        "preprocessed data were acquired from the two datasets and resampled to the surface."
+    )
+    text = _supp(
+        "SI Methods",
+        "Study cohorts and participants This study utilized data of 1,000 participants.",
+        joined,
+        _SUPP_BODY,
+        "Diffusion MRI data processing",
+        _SUPP_BODY,
+        "Sensitivity analyses",
+        _SUPP_BODY,
+    )
+    s = find_supplement_mri_section(text)
+    assert s.found_via == "header_match" and s.text.startswith(joined)
+    assert s.matched_header == joined[:70] and s.ended_at == "Sensitivity analyses"
+    assert "Diffusion MRI data processing" in s.text and "Study cohorts" not in s.text
+    assert text[s.start_offset : s.end_offset] == s.text
+
+
+def test_a_paragraph_alone_or_a_sentence_naming_mri_does_not_move_the_start() -> None:
+    para = (
+        "Structural and functional MRI data processing was run on every participant of the "
+        "cohort, as described in the main text."
+    )
+    # no MRI heading anywhere: the supplement is read whole, as before
+    whole = _supp("Supplementary methods", para, _SUPP_BODY)
+    assert find_supplement_mri_section(whole).found_via == "fallback_full_text"
+    # the opening holds a whole sentence: an ordinary paragraph, and the start stays at the heading
+    sentence = (
+        "Participants lay supine in the MRI scanner. Padding was placed under the knees to "
+        "limit motion during the session."
+    )
+    text = _supp(
+        "Sample", sentence, _SUPP_BODY, "fMRI acquisition", _SUPP_BODY, "Table S1", _SUPP_BODY
+    )
+    s = find_supplement_mri_section(text)
+    assert s.matched_header == "fMRI acquisition" and "Participants lay supine" not in s.text
+
+
 _STRESS_SUPPS = {
     "Bakker_2012": ("fMRI acquisition", "end_of_text"),
     "Cattarinussi_2026": ("MRI acquisition and preprocessing", "Supplementary Results"),

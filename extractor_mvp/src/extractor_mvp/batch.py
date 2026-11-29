@@ -208,6 +208,11 @@ def _tally(preprocessing: Any) -> dict[str, int]:
 #: A supplement shorter than this has no usable text layer (an image-only PDF), and is not read.
 SUPPLEMENT_MIN_CHARS = 500
 
+#: The endings a supplement's file name may carry, tried in this order. "_SI" was added on
+#: 2026-11-29: the supplements of yang_2025 and bassett_2011 sat beside their papers under that
+#: ending and had never been read.
+SUPPLEMENT_ENDINGS = ("_supp", "_SI")
+
 
 #: GROBID's flattened body is implausibly short (the author's ruling of 2026-11-08, after liu_2005:
 #: a well-formed TEI whose body was 3,196 characters against pypdf's 50,672, in 5 lines; every other
@@ -271,8 +276,12 @@ def supplement_marker(name: str) -> str:
 def load_supplement(path: Path) -> tuple[dict[str, Any], str]:
     """Fix 4 (2026-11-05): "see Supplementary Material" is not a citation. A ``<stem>_supp.pdf``
     beside the paper is read as part of it; the record says whether one was found and read, and why
-    not. Returns the record and the supplement's text ("" when not read)."""
-    supp = path.with_name(f"{path.stem}_supp.pdf")
+    not. Returns the record and the supplement's text ("" when not read).
+
+    2026-11-29: a ``<stem>_SI.pdf`` is read too when no ``<stem>_supp.pdf`` is there
+    (:data:`SUPPLEMENT_ENDINGS`). With neither, the record names the ``_supp`` path, as before."""
+    named = [path.with_name(f"{path.stem}{ending}.pdf") for ending in SUPPLEMENT_ENDINGS]
+    supp = next((p for p in named if p.is_file()), named[0])
     rec: dict[str, Any] = {
         "path": str(supp),
         "present": supp.is_file(),

@@ -225,6 +225,14 @@ def find_methods_section(paper_text: str, *, text_source: str = "pypdf") -> Meth
 # the four stress_v1 supplements read in stress_v2: "fMRI acquisition" (Bakker_2012), "MRI
 # acquisition and preprocessing" (Cattarinussi_2026), "fMRIPrep Methods Summary:" (Hermans_2024),
 # "Preprocessing procedures with fMRIPrep:" (Ladouceur_2023).
+#
+# 2026-11-29: where the text layer joins a heading to its paragraph, no line is heading-shaped, and
+# the slice began one section late (Yang_2025_SI: "Structural and functional MRI data processing
+# HCP-YA and HCP-D preprocessing Minimally preprocessed ..." is one line; the slice began at
+# "Diffusion MRI data processing" below it, without the fMRI preprocessing). So when an MRI heading
+# is found, the slice starts at it or, earlier, at the first paragraph that opens with one of the
+# same words (``_opens_with_mri``). The slice is never shorter than before. Counted on the eight
+# supplements of the corpus: Yang_2025's start moves from 6599 to 2457; the other seven are unchanged.
 
 _SUPP_MRI = re.compile(
     r"(?i)\b(?:f?MRI|fMRIPrep|acquisition|pre-?processing|neuroimaging|imaging)\b"
@@ -255,6 +263,26 @@ def _heading_shaped(line: str) -> bool:
     )
 
 
+#: The longest line that is heading-shaped (``_heading_shaped``), and the opening read of a longer one.
+_HEADING_MAX_CHARS = 70
+_SENTENCE_END = re.compile(r"[.;:?!]\s")
+
+
+def _opens_with_mri(line: str) -> bool:
+    """A line longer than a heading whose opening (its first 70 characters) starts as a heading
+    does, holds no sentence end, and names MRI, acquisition, preprocessing or imaging: a heading
+    joined to its paragraph, or a paragraph on the subject. Never a caption."""
+    s = line.strip()
+    opening = s[:_HEADING_MAX_CHARS]
+    return (
+        len(s) > _HEADING_MAX_CHARS
+        and (s[0].isupper() or s[0].isdigit() or s.startswith("fMRI"))
+        and _SUPP_CAPTION.match(s) is None
+        and _SENTENCE_END.search(opening) is None
+        and _SUPP_MRI.search(opening) is not None
+    )
+
+
 def find_supplement_mri_section(text: str) -> MethodsSlice:
     """Slice a supplement to its MRI and preprocessing sections (see the note above).
 
@@ -263,13 +291,16 @@ def find_supplement_mri_section(text: str) -> MethodsSlice:
     """
     n = len(text)
     start: tuple[int, str] | None = None
+    early: tuple[int, str] | None = None  # 2026-11-29: a paragraph opening with an MRI word
     end, ended_at = n, "end_of_text"
     off = 0
     for line in text.split("\n"):
         s = line.strip()
         if start is None:
             if _heading_shaped(line) and not _SUPP_CAPTION.match(s) and _SUPP_MRI.search(s):
-                start = (off, s)
+                start = early or (off, s)
+            elif early is None and _opens_with_mri(line):
+                early = (off, s[:_HEADING_MAX_CHARS])
         elif _heading_shaped(line) and (
             _SUPP_END.fullmatch(s) or _SUPP_CAPTION.match(s) or _SUPP_SENSITIVITY.search(s)
         ):

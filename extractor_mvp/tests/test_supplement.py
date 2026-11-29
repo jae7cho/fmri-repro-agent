@@ -105,6 +105,23 @@ def test_no_supplement_and_an_unreadable_one_are_said(
     assert "found beside the paper, not read (no usable text layer" in (r.report or "")
 
 
+def test_a_supplement_named_si_is_read_and_the_supp_name_comes_first(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """2026-11-29: yang_2025's and bassett_2011's supplements are <stem>_SI.pdf."""
+    pdf = tmp_path / "p_2020.pdf"
+    monkeypatch.setattr(batch, "load_pdf_text", lambda p: (f"{Path(p).name} " + SUPP, "pypdf"))
+    rec, text = batch.load_supplement(pdf)  # neither file: the record names the _supp path
+    assert (Path(rec["path"]).name, rec["present"], text) == ("p_2020_supp.pdf", False, "")
+    (tmp_path / "p_2020_SI.pdf").write_bytes(b"%PDF-1.4\n")
+    rec, text = batch.load_supplement(pdf)
+    assert Path(rec["path"]).name == "p_2020_SI.pdf" and rec["present"] and rec["read"]
+    assert text.startswith("p_2020_SI.pdf ")
+    (tmp_path / "p_2020_supp.pdf").write_bytes(b"%PDF-1.4\n")
+    rec, text = batch.load_supplement(pdf)  # both: _supp wins
+    assert Path(rec["path"]).name == "p_2020_supp.pdf" and text.startswith("p_2020_supp.pdf ")
+
+
 def test_a_suspicious_slice_sends_the_supplement_to_the_checking_pass_too(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
