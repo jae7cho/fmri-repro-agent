@@ -90,12 +90,16 @@ state is "deferred" to that pipeline (deferral_sentence = that sentence; ref_str
 pipeline's name as written; target_kind = "pipeline"), and `<step>_performed` is "yes" for the
 steps the text names.
 
-FIREWALL: extract only what the paper STATES. Do NOT infer a tool, a value or whether a step was
-performed from a pipeline's identity (fMRIPrep, HCP, CCS, C-PAC, ...), from a lab's conventions,
-or from your own knowledge of what a package does by default. If the paper names a pipeline and
-says nothing about a step, that step is "missing" (or "deferred" when the text defers to the
-pipeline). A software PACKAGE named for the analysis as a whole (SPM, FSL, AFNI) is not a
-statement that any particular step was performed.
+FIREWALL: extract only what the paper STATES. Do NOT infer a tool or a value from a pipeline's
+identity (fMRIPrep, HCP, CCS, C-PAC, ...), from a lab's conventions, or from your own knowledge
+of what a package does by default. Whether a step was PERFORMED is different: read it as a reader
+in the field would. A step the text does not name was still performed when what the text does
+state needs it (white-matter and CSF signals regressed out: the structural image was segmented).
+Answer such a step "yes" and quote the sentence that shows it; its method and parameters stay
+"missing" unless the text states them. If the paper names a pipeline and nothing it states shows
+a step, that step is "missing" (or "deferred" when the text defers to the pipeline). A software
+PACKAGE named for the analysis as a whole (SPM, FSL, AFNI) is not by itself a statement that any
+particular step was performed.
 
 SCOPE: the preprocessing of the functional (BOLD)
 data, AND the structural steps that feed the fMRI analysis -- D.3 itself asks about structural
@@ -322,7 +326,7 @@ brain_extraction_manual_edits: "yes" if the masks were manually edited, "no" if 
 ## Segmentation (segmentation)
 D.3 asks: "For structural images, method used to extract gray, white, CSF and other tissue
 classes."
-segmentation_performed: was the structural image segmented into tissue classes?
+segmentation_performed: was the structural image segmented, in any way the text reports?
 segmentation_method: members: fsl_fast, spm_segment, freesurfer_recon_all, ants_atropos, other.
   A pipeline or package named for the whole analysis is NOT this field, unless the text says
   this step ran in it.
@@ -333,7 +337,8 @@ D.3 asks: name of software/method; type of transformation (rigid, nonlinear; if 
 type); cost function; interpolation method. This is the EPI-to-T1 (functional-to-structural)
 registration of the same subject -- NOT registration to a template or atlas (a different row),
 NOT between-volume motion correction.
-coregistration_performed: was the functional image registered to the subject's structural image?
+coregistration_performed: were the subject's functional and structural images aligned with each
+  other, in whatever words the text uses?
 coregistration_method: the TOOL that performed the registration (FLIRT, bbregister, SPM
   Coregister, ANTs, ...). members: flirt, flirt_bbr (only where BBR is written right after
   FLIRT: as one name, the two joined by nothing but spaces, hyphens, underscores or dashes

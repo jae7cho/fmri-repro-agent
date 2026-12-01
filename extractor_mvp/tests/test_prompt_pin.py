@@ -227,7 +227,14 @@ _PINNED = {
     #: yet drawn. Superseded value was 466991d8cc4e24b6b17fa1bfbb6fd97002df92cb96e375b9b20043ca474c8b81.
     #: UPDATED 2026-11-28 (DESIGN_prompt_schema_2026-11, the author's ruling of that day on C36, C37 and C41; a vintage event, deliberate): "-" for a term that does not say which member (C37); B7 holds for the step its sentence names, and not where the sentence gives the step to a citation or a pipeline (C41). Not
     #: yet drawn. Superseded value was 1911edb9b2b8c1f84b59e56e4ae1e2f7b0b501e14f45f999fc448ef02cc44fa0.
-    "TEMPORAL_VOLUME_PROMPT": "93ac9ede4d22e4ad203ae1b077344941d1affdd4c50b7c8ee5f7c360e882bb92",
+    #: UPDATED 2026-12-01 (the author's word of that day: "let the model make these inferences.
+    #: doesn't need implied its obvious to a human"; a vintage event, deliberate): the FIREWALL of
+    #: the shared rules no longer forbids reading whether a step was performed from what the text
+    #: makes evident ("A step the text does not name was still performed when what the text does
+    #: state needs it"); a tool or a value is still never inferred. First drawn that day on
+    #: li_2024 alone (results/fix7_infer_performed_2026-12-01). Superseded
+    #: value was 93ac9ede4d22e4ad203ae1b077344941d1affdd4c50b7c8ee5f7c360e882bb92.
+    "TEMPORAL_VOLUME_PROMPT": "d76b732132db4766ba1682e3b0db6ea12c940998416e91899780847c9123297c",
     #: UPDATED 2026-10-28, the author's item 4: coregistration method = the tool, cost_function =
     #: bbr | mutual_information | correlation_ratio | other. Superseded SPATIAL_PROMPT value (item 2):
     #: 95189d772ff6dbe3e547a1cff69941adf4a4f084aaab75f11b4d6d9648b42b80.
@@ -268,7 +275,22 @@ _PINNED = {
     #: yet drawn. Superseded value was 4145b6cb1b8bac5bd18c7b52e6fc7988d5d7a3c4721586da8a7b11f218dd3a75.
     #: UPDATED 2026-11-28 (DESIGN_prompt_schema_2026-11, the author's ruling of that day on C36, C37 and C41; a vintage event, deliberate): as TEMPORAL_VOLUME_PROMPT (C37, C41), and the warp of a registration in several stages is the class of its last stage (C36). Not
     #: yet drawn. Superseded value was e2f1b7d864ad972f5d6f35378a599128c5958490c18ec9579b9696c791d51ce1.
-    "SPATIAL_PROMPT": "244516a18157aa8276c103325d9af7174fb85e8e0b129bacfe9922d065ed3c80",
+    #: UPDATED 2026-11-30 (the author's word of that day, "let's not make the prompt narrow"; a
+    #: vintage event, deliberate): segmentation_performed asks whether the structural image was
+    #: segmented "in any way the text reports" (it asked "into tissue classes"), and
+    #: coregistration_performed whether the subject's functional and structural images were
+    #: "aligned with each other, in whatever words the text uses" (it asked whether the functional
+    #: image was registered to the structural one). First drawn that day on six papers
+    #: (results/fix5_broad_questions_2026-11-30). Superseded value was
+    #: 244516a18157aa8276c103325d9af7174fb85e8e0b129bacfe9922d065ed3c80.
+    #: UPDATED 2026-12-01 (the author's word of that day: "let the model make these inferences.
+    #: doesn't need implied its obvious to a human"; a vintage event, deliberate): the FIREWALL of
+    #: the shared rules no longer forbids reading whether a step was performed from what the text
+    #: makes evident ("A step the text does not name was still performed when what the text does
+    #: state needs it"); a tool or a value is still never inferred. First drawn that day on
+    #: li_2024 alone (results/fix7_infer_performed_2026-12-01). Superseded
+    #: value was a8acb38e11b9565ac9ccb4dfcb4366604fa32151ef95defaa0962c371211bdac.
+    "SPATIAL_PROMPT": "7143a24c86e8140a5cc344806ff20728d88a2dfa9c475dfa48d4b4600e303e0e",
     #: The checking pass, pinned 2026-10-29 at its first build (DESIGN_report_v2.md §3, ratified that
     #: day). Its first run is the vintage coverage_v3; a change is a dated vintage event.
     #: UPDATED 2026-11-02, the author's item 2: the checking pass returns `unplaced` (preprocessing statements no field captured, each with its sentence and its D.3 row or "no row"; never changes a field); its scope paragraph and software question restated to the SCOPE rule of the same day (structural steps that feed the fMRI analysis in). First drawn as coverage_v4. Superseded VERIFIER_PROMPT value:
