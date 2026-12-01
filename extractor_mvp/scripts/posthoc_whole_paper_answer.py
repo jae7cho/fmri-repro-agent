@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""A post-hoc second reading of the rows the labels split by dataset, beside the pre-registered
+scorers (the author's choice of 2026-12-01: "Second reading").
+
+NOT pre-registered. Written 2026-12-01, after the records of
+``results/fix7b_infer_performed_16_2026-12-01`` were scored. Where the labels give a paper one row
+per dataset (``applies_to``) and the record gives the step one answer for the whole paper, the pinned
+rule (``extractor_mvp.applies_to_scoring.score_field``, DESIGN_applies_to.md section 5) compares
+nothing: the rows are "collapsed" when the answer equals one dataset row's, and "missed" otherwise.
+Of the 97 dataset rows of the 17 papers (software apart), 75 were scored that way.
+
+**second reading:** a record's whole-paper answer is read as saying the same for every dataset, so
+it is scored against each dataset row by the scorer's own test for that row (state, and the values
+as stated). A dataset where the paper did something else then disagrees. Everything else is the
+pinned scoring: a label "all" row, a record with parts of its own, and every value comparison.
+
+The pinned scorers are imported and run in this process, each with ``score_field`` replaced by
+:func:`score_field_whole_paper`; no pinned file is changed. The reports are written as
+``score_arms.py`` writes them (``<out>/<arm>/<scorer>.md``), so ``tally_scores.py`` and
+``row_breakdown.py`` read them unchanged. The held-out rule is the scorers' own.
+Counts only; no rates. No model calls.
+
+Usage:
+    uv run --with openpyxl python scripts/posthoc_whole_paper_answer.py --arm NAME=DIR --out OUT_DIR
+"""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import importlib
+import io
+import sys
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from typing import Any
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "src"))
+sys.path.insert(0, str(HERE))
+
+from extractor_mvp import applies_to_scoring as ats  # noqa: E402
+
+#: the pinned rule, kept before any replacement
+PINNED_SCORE_FIELD = ats.score_field
+
+SCORERS = [
+    "score_motion",
+    "score_smoothing_filtering",
+    *sorted(p.stem for p in HERE.glob("score_rows_*.py")),
+]
+
+
+def score_field_whole_paper(
+    labels: list[ats.LabelVariant],
+    preds: list[ats.PredictedVariant],
+    equal: Callable[[Any, Any], bool],
+    overlaps: Callable[[ats.LabelVariant, ats.PredictedVariant], bool] = ats.quotes_overlap,
+) -> ats.FieldScore:
+    """The pinned ``score_field``, except that one whole-paper prediction against label rows with
+    parts is matched to every label row and scored by ``equal``, instead of collapsed or missed."""
+    label_all = len(labels) == 1 and ats.is_all(labels[0].applies_to)
+    pred_all = len(preds) == 1 and ats.is_all(preds[0].applies_to)
+    if not labels or label_all or not pred_all:
+        return PINNED_SCORE_FIELD(labels, preds, equal, overlaps)
+    classes = [
+        (lv.applies_to, "matched_correct" if equal(preds[0].value, lv.value) else "matched_wrong")
+        for lv in labels
+    ]
+    ok = all(c == "matched_correct" for _, c in classes)
+    n = len(labels)
+    return ats.FieldScore("correct" if ok else "wrong", classes, [], [0] * n, ["all"] * n)
+
+
+@contextlib.contextmanager
+def second_reading() -> Iterator[None]:
+    """``score_field`` replaced wherever the scorers read it, and put back afterwards."""
+    import preproc_rows_scoring as base
+    import score_smoothing_filtering as sf
+
+    homes = (ats, base, sf)
+    kept = [h.score_field for h in homes]
+    for h in homes:
+        h.score_field = score_field_whole_paper
+    try:
+        yield
+    finally:
+        for h, f in zip(homes, kept, strict=True):
+            h.score_field = f
+
+
+def run_scorer(scorer: str, results_dir: Path) -> tuple[int, str]:
+    """One pinned scorer's report on ``results_dir``, as its command line prints it."""
+    mod = importlib.import_module(scorer)
+    buf, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(err):
+        if scorer.startswith("score_rows_"):
+            code = mod.main(scorer.removeprefix("score_rows_"), ["--results-dir", str(results_dir)])
+        else:
+            code = mod.main(["--results-dir", str(results_dir)])
+    text = buf.getvalue()
+    return code, text + (f"\n\nSTDERR:\n{err.getvalue()}" if code else "")
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n", 1)[0])
+    ap.add_argument("--arm", action="append", required=True, help="NAME=DIR, DIR holding papers/")
+    ap.add_argument("--out", type=Path, required=True)
+    args = ap.parse_args(argv)
+    failed = 0
+    with second_reading():
+        for a in args.arm:
+            name, _, d = a.partition("=")
+            if not name or not d or not (Path(d) / "papers").is_dir():
+                ap.error(f"--arm {a!r}: want NAME=DIR with DIR/papers/")
+            for scorer in SCORERS:
+                code, text = run_scorer(scorer, Path(d).resolve())
+                dest = args.out / name / f"{scorer}.md"
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_text(text)
+                failed += bool(code)
+    print(f"{len(SCORERS)} scorers x {len(args.arm)} arms, second reading; {failed} failed")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
