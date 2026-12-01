@@ -88,6 +88,7 @@ from extractor_mvp.cobidas import (
     kind_state,
     mapped_rows,
     partial_unstated,
+    pipeline_rule_note,
     row_state,
     software_mentions_for_row,
     validation_tag,
@@ -206,6 +207,12 @@ class FieldRow:
     #: 0.7.3 (pre-rerun item 2): the value came from the checking pass and passed the extraction's
     #: span and value-in-quote checks
     checker_supplied: bool = False
+    #: 2026-11-29 (pipeline_steps): on every step row, the listed pipelines the record names (its
+    #: base pipeline, and what its fields are deferred to); and whether this row is deferred with
+    #: every deferral to such a pipeline.
+    #: cobidas reads both for the author's rule on "deferred" and "not reported".
+    pipelines: tuple[str, ...] = ()
+    deferred_to_pipeline: bool = False
 
     @property
     def coverage_status(self) -> str | None:
@@ -351,6 +358,42 @@ def _resolved_pipeline_ref(pf: ProvenancedField) -> PipelineRef | None:
     return val if isinstance(val, PipelineRef) else None
 
 
+def _sentences(ext: Any) -> list[str]:
+    """The sentences an extraction arm rests on, whitespace collapsed: an extracted value's quote
+    spans, or a deferral's sentences."""
+    spans = list(getattr(ext, "spans", None) or [])
+    spans += [d.span for d in getattr(ext, "deferrals", None) or []]
+    return [" ".join(sp.text.split()) for sp in spans if getattr(sp, "text", None)]
+
+
+def _named_pipelines(base: Any) -> tuple[tuple[str, ...], list[str]]:
+    """2026-11-29 (pipeline_steps): the listed pipelines the base pipeline names, and the
+    sentences that name them. ``((), [])`` for a from-scratch paper and for any other name.
+    ``flatten`` adds the pipelines the record's deferrals name."""
+    from extractor_mvp.pipeline_steps import pipelines_named
+
+    if isinstance(base, NotApplicable):
+        return (), []
+    pref = _resolved_pipeline_ref(base)
+    named = pipelines_named(pref.name if pref is not None else None)
+    return named, (_sentences(base.extraction) if named else [])
+
+
+def _deferred_to_pipeline(pf: Any, sentences: list[str]) -> bool:
+    """A deferred field every deferral of which is to a listed pipeline: its ref names one, or
+    its sentence is one of the base pipeline's (one holds the other)."""
+    from extractor_mvp.pipeline_steps import pipelines_named
+
+    ext = pf.extraction
+    if getattr(ext, "status", None) != "DEFERRED_TO_CITATION":
+        return False
+    for d in ext.deferrals:
+        said = " ".join(d.span.text.split())
+        if not (pipelines_named(d.ref) or any(said in s or s in said for s in sentences)):
+            return False
+    return True
+
+
 # ---------------------------------------------------------------------------
 # Core flattener
 # ---------------------------------------------------------------------------
@@ -388,6 +431,7 @@ def flatten(preprocessing: Preprocessing) -> list[FieldRow]:
                 _row_from_field(pref.version, "base_pipeline.version", "base_pipeline", None)
             )
 
+    named, sentences = _named_pipelines(base)
     for step in preprocessing.steps:
         cls = type(step)
         structural: frozenset[str] = getattr(cls, "STRUCTURAL_FIELDS", frozenset())
@@ -398,8 +442,18 @@ def flatten(preprocessing: Preprocessing) -> list[FieldRow]:
             attr = getattr(step, name)
             if not is_provenanced_field(attr):
                 continue  # defensive: non-provenanced, non-structural field
-            rows.append(_row_from_field(attr, f"{step.kind}.{name}", step.kind, cobidas_row))
+            row = _row_from_field(attr, f"{step.kind}.{name}", step.kind, cobidas_row)
+            row.deferred_to_pipeline = _deferred_to_pipeline(attr, sentences)
+            rows.append(row)
 
+    # 2026-11-29 (pipeline_steps): the listed pipelines the record names, on every step row
+    from extractor_mvp.pipeline_steps import pipelines_named
+
+    by_ref = [p for r in rows for ref in r.deferral_refs or [] for p in pipelines_named(ref)]
+    pipelines = tuple(dict.fromkeys([*named, *by_ref]))
+    for row in rows:
+        if row.group != "base_pipeline":
+            row.pipelines = pipelines
     return rows
 
 
@@ -2256,6 +2310,9 @@ def _expanded_rows_section(
                 unstated = [p.split(".", 1)[1] for p in unstated]
             values.append("not stated: " + ", ".join(unstated))
         line = f"- {rc.row.d3_aspect} [{validation_tag(rc.row.row_id)}] — {_ROW_STATE_LABEL[state]}"
+        note = pipeline_rule_note(state, mapped, rc.row.row_id)  # 2026-11-29 (pipeline_steps)
+        if note:
+            line += f" ({note})"
         if values:
             line += ": " + "; ".join(values)
         if quote:
@@ -2283,6 +2340,9 @@ def _expanded_rows_section(
                 values.append(f"{param}: deferred to {refs_words(r)}")
         tag = validation_tag("temporal_filtering")
         line = f"- Temporal filtering [beyond COBIDAS; {tag}] — {_ROW_STATE_LABEL[state]}"
+        note = pipeline_rule_note(state, tf_rows)
+        if note:
+            line += f" ({note})"
         if values:
             line += ": " + "; ".join(values)
         if quote:

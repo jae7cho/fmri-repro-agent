@@ -535,6 +535,13 @@ def assess_coverage(
                 # Reaching here means NO mapped field is EXTRACTED or DEFERRED_TO_CITATION, which
                 # is what makes the membership criterion on _UNVERIFIABLE_GAP_BASES self-enforcing.
                 covered, unverifiable = False, True
+            # 2026-11-29, the author's rule on a paper that names a listed pipeline
+            # (pipeline_steps, _by_pipeline). Only where no mapped field is extracted: the row is
+            # then addressed by deferral exactly when the rule reads it as deferred, so the
+            # coverage header and row_state say the same thing.
+            if (addressed or covered) and not any(_status(r) == "EXTRACTED" for r in mapped):
+                was = "deferred" if addressed else "not_reported"
+                addressed = _by_pipeline(was, mapped, cr.row_id) == "deferred"
             # 2026-11-24, the author's rulings: the rows in PARTIAL_FIELDS can be partially
             # reported, by the Software row's convention (partial: covered, not addressed). Only on
             # a record carrying expanded steps (a ``.performed`` row, the rows-side twin of
@@ -612,6 +619,46 @@ def mapped_rows(rc: RowCoverage, rows: list[Any]) -> list[Any]:  # list[render.F
     return [r for r in rows if r.group in rc.row.spec_kinds]
 
 
+def _by_pipeline(state: str, rows: list[Any], row_id: str | None = None) -> str:
+    """The author's rule of 2026-11-29 (``pipeline_steps``), for a step or a report row no field
+    of which is extracted and whose state would be ``state``, "deferred" or "not_reported".
+
+    Where the record names a listed pipeline (``FieldRow.pipelines``): "not_reported" becomes
+    "deferred" when the pipeline performs the step; "deferred" becomes "not_reported" when it does
+    not and every deferred field is deferred to such a pipeline
+    (``FieldRow.deferred_to_pipeline``). A "depends", a step the table does not hold, and a row
+    with no listed pipeline keep ``state``.
+    ``row_id`` is for the one report row that reads its kind under another step of the table."""
+    from extractor_mvp.pipeline_steps import STEP_OF_KIND, STEP_OF_ROW, performs
+
+    named = next((r.pipelines for r in rows if getattr(r, "pipelines", ())), ())
+    if not named:
+        return state
+    steps = {STEP_OF_ROW.get(row_id or "") or STEP_OF_KIND.get(r.group) for r in rows}
+    said = {performs(named, step) for step in steps}
+    if state == "not_reported" and "yes" in said:
+        return "deferred"
+    if state == "deferred" and said == {"no"}:
+        deferred = [r for r in rows if _status(r) == "DEFERRED_TO_CITATION"]
+        if all(getattr(r, "deferred_to_pipeline", False) for r in deferred):
+            return "not_reported"
+    return state
+
+
+def pipeline_rule_note(state: str, rows: list[Any], row_id: str | None = None) -> str | None:
+    """What the rule of 2026-11-29 did to the state shown for a step or a report row, in the
+    report's words; None where it did nothing. So a row that reads "not reported" beside fields
+    deferred to a pipeline, or "deferred" with no deferred field, says why."""
+    if any(_status(r) == "EXTRACTED" for r in rows):
+        return None
+    deferred = any(_status(r) == "DEFERRED_TO_CITATION" for r in rows)
+    if state == "not_reported" and deferred and _by_pipeline("deferred", rows, row_id) == state:
+        return "the pipeline it is deferred to does not perform this step"
+    if state == "deferred" and not deferred and _by_pipeline("not_reported", rows, row_id) == state:
+        return "not stated in the paper; the pipeline it names performs this step"
+    return None
+
+
 def row_state(rc: RowCoverage, rows: list[Any]) -> str:
     """One of :data:`ROW_STATES`, exclusive, in this order: ``performed_no`` (every EXTRACTED
     ``performed`` on the row is False and nothing else on it reports), ``reported`` (addressed with
@@ -668,9 +715,9 @@ def kind_state(kind_rows: list[Any]) -> str:
     if any(_status(r) == "EXTRACTED" for r in addressing):
         return "reported"
     if addressing:
-        return "deferred"
+        return _by_pipeline("deferred", kind_rows)  # 2026-11-29: the rule on a named pipeline
     if any(_gap_base(r.left_missing_reason) in _UNVERIFIABLE_GAP_BASES for r in kind_rows):
         return "unverifiable"
     if _row_covered_by_extractor(kind_rows):
-        return "not_reported"
+        return _by_pipeline("not_reported", kind_rows)
     return "not_assessed"
