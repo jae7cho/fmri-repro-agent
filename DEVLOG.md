@@ -6513,3 +6513,67 @@ Commits here: `30e00c8`, `4837a9d`, then this entry.
 `extractor_mvp/results/fix1_supplements_2026-11-29/` (gitignored) holds the re-run and the tables.
 
 Commits here: `a7c1802`, `3ae3de6`, then this entry.
+
+## 2026-12-01 — the rule on a named pipeline; two wider questions; the model may read that a step was performed
+
+Committed under the author's override of the working-hours hook (ALLOW_WORKHOURS_COMMIT=1).
+The work ran from 2026-11-29 to 2026-12-01 and was held uncommitted on the author's word.
+
+- `37ee552` — the author's rule of 2026-11-29: "if it says hcp pipeline, or whatever default
+  pipeline, then having the pipeline steps listed as deferred is good. However, say slice timing
+  isn't mentioned in the step AND it's not part of the pipeline AND there's no explanation or
+  explicit writing saying 'we did not run...' then it's not reported."
+  - `pipeline_steps.py`: seven pipelines by sixteen steps (yes, no, depends). The assistant
+    drafted the table from its knowledge of the pipelines' documentation without re-reading it,
+    and the author accepted it as drafted. No cell carries a source; it is here and not in
+    `fmri_defaults_kb` for that reason.
+  - `render.flatten` marks every step row with the listed pipelines the record names (its base
+    pipeline, and what its fields are deferred to). `cobidas`: where no field of a step or report
+    row is extracted, "not reported" becomes "deferred" when the pipeline performs the step, and
+    "deferred" becomes "not reported" when it does not and every deferral is to such a pipeline;
+    in `kind_state` and `assess_coverage`. A report row the rule decided says why.
+  - On the 17 records of 2026-11-29 (the plan run with the two re-run records), pinned scorers,
+    no model call: 230 / 114 / 79 / 18 / 2 before, 240 / 104 / 79 / 18 / 2 with the rule. 22 rows
+    changed: 14 to agree, 4 from agree, 4 still disagreeing. The 4 are achuthan_2023's
+    coregistration, despike, intensity correction and initial volumes, where the table says CONN's
+    default pipeline does not perform them and the labels say deferred. Re-render gate against
+    `668c149`: 12 reports identical, 5 changed.
+  - Not reached: three rows of sims_2021 deferred to the pipeline's citation in another sentence;
+    yang_2025, whose record holds no base pipeline.
+- `cbb88b9` — prompts, on the author's words "let's not make the prompt narrow (remember let the
+  llm do what it's made for please)" (2026-11-30) and "let the model make these inferences.
+  doesn't need implied its obvious to a human" (2026-12-01).
+  - `segmentation_performed` asks whether the structural image was segmented "in any way the
+    text reports"; `coregistration_performed` whether the functional and structural images were
+    aligned "in whatever words the text uses". No exclusion was added. Six papers re-run on the
+    plan (79 calls, tokens USD 12.28 at the API's prices): 240 / 104 / 79 / 18 / 2 to
+    248 / 99 / 77 / 18 / 1; 9 rows changed, none from agree. dimitrova_2002's coregistration is
+    read; sims_2021's "V1 eccentricity segments" and the "co-registered" that bakker_2012 and
+    yassa_2010 use for head motion were not misread.
+  - The FIREWALL of the shared rules of calls T and S: a tool or a value is still never
+    inferred; whether a step was performed is read "as a reader in the field would", and a step
+    the text does not name "was still performed when what the text does state needs it". No new
+    status. li_2024 alone first (segmentation now "yes", from the regression of white-matter and
+    CSF signals; no other performed answer of that paper changed), then the other 16 on the plan
+    (212 calls, tokens USD 36.80): 4 more performed answers went from missing to yes
+    (segmentation in schwartz_2018, silchenko_2023 and greene_2022; coregistration in
+    cattarinussi_2026) and none from yes to missing. Label rows 248 / 99 / 77 / 18 / 1 before,
+    245 / 89 / 88 / 20 / 1 after; 35 rows changed (10 to agree, 12 from agree), 4 of them moved
+    by the performed answers and 10 in marek_2022 with the draw.
+  - SPATIAL_PROMPT and TEMPORAL_VOLUME_PROMPT are re-pinned with dated notes.
+  - Tried and not in this commit: the SCOPE paragraph without its lists of what is in and out of
+    scope, run on li_2024 on 2026-12-01; no row moved, and the paragraph was put back.
+- **Checks:** extractor_mvp 2,709 passed (2 live skipped), root 375, run on the tree as
+  committed, before the push; pre-commit clean. The tests of the rule fail with the rule switched
+  off (run on 2026-11-29). No review agents and no mutation run, on the author's word of
+  2026-11-28.
+- **Not done:** the design note does not yet carry these rulings. The report states "partially
+  reported" for three rows only (the rulings of 2026-11-24); on the latest records 20 of the 25
+  rows where the label says partially reported and the record reported are on cards with no such
+  rule. The per-dataset rows are not started.
+
+Notes and runs (gitignored), under `extractor_mvp/results/`: `fix1_supplements_2026-11-29/`
+(the rule), `fix5_broad_questions_2026-11-30/`, `fix6_scope_2026-12-01/`,
+`fix7_infer_performed_2026-12-01/`, `fix7b_infer_performed_16_2026-12-01/`.
+
+Commits here: `37ee552`, `cbb88b9`, then this entry.
