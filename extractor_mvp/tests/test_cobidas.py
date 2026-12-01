@@ -740,3 +740,130 @@ def test_a_row_reported_by_deferral_alone_stays_deferred_not_partial() -> None:
         rc = _by_id(assess_coverage(rows, None))[row_id]
         assert (rc.addressed, rc.partial) == (True, False), row_id
         assert row_state(rc, rows) == kind_state(rows) == "deferred", row_id
+
+
+# --- the D.3 items of four more steps (the author's ruling and go-ahead of 2026-12-01) ---------
+
+
+def _step(kind: str, field: str, status: str, reason: str | None = None, value: object = None):
+    return FieldRow(
+        path=f"{kind}.{field}",
+        group=kind,
+        state=status,
+        extraction_status=status,
+        left_missing_reason=reason,
+        value=value,
+    )
+
+
+def _term(name: str) -> object:
+    from types import SimpleNamespace
+
+    return SimpleNamespace(resolved=name)
+
+
+def _states(kind: str, rows: list[FieldRow]) -> str:
+    from extractor_mvp.cobidas import kind_state
+
+    return kind_state(rows)
+
+
+def test_segmentation_partial_without_method_and_its_report_row_agrees() -> None:
+    from extractor_mvp.cobidas import kind_state, row_state
+
+    def seg(method_status: str, reason: str | None) -> list[FieldRow]:
+        return [
+            _step("segmentation", "performed", "EXTRACTED", value=True),
+            _step("segmentation", "method", method_status, reason),
+            _step("segmentation", "tissue_classes", "EXTRACTED"),
+        ]
+
+    for rows, want in (
+        (seg("MISSING_FROM_PAPER", _NS), "partially_reported"),  # li_2024's shape
+        (seg("EXTRACTED", None), "reported"),
+        (seg("DEFERRED_TO_CITATION", "deferred_to_citation"), "reported"),  # a deferral is given
+        (seg("MISSING_FROM_PAPER", "value_not_in_literal"), "reported"),  # found, not unstated
+    ):
+        rc = _by_id(assess_coverage(rows, None))["segmentation"]
+        assert kind_state(rows) == row_state(rc, rows) == want, want
+
+
+def test_nuisance_partial_on_the_items_d3_asks_for_the_regressors_used() -> None:
+    k = "nuisance_regression"
+    base = [
+        _step(k, "performed", "EXTRACTED", value=True),
+        _step(k, "regressor_list", "EXTRACTED"),
+        _step(k, "motion_expansion", "MISSING_FROM_PAPER", _NS),  # never decides
+        _step(k, "method", "MISSING_FROM_PAPER", _NS),  # the tool name never decides
+    ]
+    tissue = [_step(k, "tissue_regressors", "EXTRACTED", value=[_term("white_matter")])]
+    defined = [
+        _step(k, "tissue_definition", "EXTRACTED"),
+        _step(k, "tissue_signal_definition", "EXTRACTED"),
+    ]
+    undefined = [
+        _step(k, "tissue_definition", "MISSING_FROM_PAPER", _NS),
+        _step(k, "tissue_signal_definition", "EXTRACTED"),
+    ]
+    no_physio = [_step(k, "physio_n_regressors", "MISSING_FROM_PAPER", _NS)]
+    # tissue signals regressed: their definition is asked
+    assert _states(k, base + tissue + defined + no_physio) == "reported"
+    assert _states(k, base + tissue + undefined + no_physio) == "partially_reported"
+    # no tissue signals regressed: the definitions are not asked
+    no_tissue = [_step(k, "tissue_regressors", "MISSING_FROM_PAPER", _NS)]
+    assert _states(k, base + no_tissue + undefined + no_physio) == "reported"
+    # physiological regressors: the number is asked when some are used, not when "none"
+    retro = [_step(k, "physio_regressors", "EXTRACTED", value=[_term("retroicor")])]
+    none = [_step(k, "physio_regressors", "EXTRACTED", value=[_term("none")])]
+    assert _states(k, base + tissue + defined + retro + no_physio) == "partially_reported"
+    assert _states(k, base + tissue + defined + none + no_physio) == "reported"
+    # the regressors themselves are asked
+    unlisted = [_step(k, "regressor_list", "MISSING_FROM_PAPER", _NS)]
+    rows = [base[0], *unlisted, *tissue, *defined]
+    assert _states(k, rows) == "partially_reported"
+
+
+def test_scrub_interpolation_method_is_asked_only_when_interpolated() -> None:
+    k = "scrub"
+
+    def scrub(remediation: str, threshold: str = "EXTRACTED") -> list[FieldRow]:
+        return [
+            _step(k, "performed", "EXTRACTED", value=True),
+            _step(k, "criterion", "EXTRACTED"),
+            _step(k, "threshold", threshold, None if threshold == "EXTRACTED" else _NS),
+            _step(k, "remediation", "EXTRACTED", value=_term(remediation)),
+            _step(k, "interpolation_method", "MISSING_FROM_PAPER", _NS),
+        ]
+
+    assert _states(k, scrub("censor")) == "reported"
+    assert _states(k, scrub("interpolate")) == "partially_reported"
+    assert _states(k, scrub("censor", threshold="MISSING_FROM_PAPER")) == "partially_reported"
+
+
+def test_ica_partial_without_method_and_performed_no_stays_its_own() -> None:
+    k = "ica_denoise"
+    partial = [
+        _step(k, "performed", "EXTRACTED", value=True),
+        _step(k, "method", "MISSING_FROM_PAPER", _NS),
+        _step(k, "training_set", "MISSING_FROM_PAPER", _NS),  # not a D.3 item
+    ]
+    assert _states(k, partial) == "partially_reported"
+    named = [partial[0], _step(k, "method", "EXTRACTED"), partial[2]]
+    assert _states(k, named) == "reported"
+    no = [_step(k, "performed", "EXTRACTED", value=False), partial[1]]
+    assert _states(k, no) == "performed_no"
+
+
+def test_noise_and_censoring_report_rows_have_no_partial_rule() -> None:
+    # the four steps' partial state is a step state; the D.3 report rows that hold several steps
+    # (artifact and structured noise removal, volume censoring) keep their own states
+    rows = [
+        _PERFORMED,
+        _step("ica_denoise", "performed", "EXTRACTED", value=True),
+        _step("ica_denoise", "method", "MISSING_FROM_PAPER", _NS),
+        _step("scrub", "performed", "EXTRACTED", value=True),
+        _step("scrub", "threshold", "MISSING_FROM_PAPER", _NS),
+    ]
+    by = _by_id(assess_coverage(rows, None))
+    for row_id in ("artifact_structured_noise_removal", "volume_censoring"):
+        assert (by[row_id].addressed, by[row_id].partial) == (True, False), row_id

@@ -259,7 +259,20 @@ def test_an_extracted_performed_sets_the_state_and_is_not_a_value() -> None:
         "inference": {"status": "NOT_APPLICABLE"},
     }
     view = pr.record_view(rec, "scrub")
-    assert view.state == "reported" and "performed" not in view.values
+    # partially reported since 2026-12-01 (cobidas.PARTIAL_FIELDS, the author's ruling): the
+    # sentence states the step and none of D.3's items (criterion, threshold, remediation)
+    assert view.state == "partially_reported" and "performed" not in view.values
+    # with each item given (here deferred to a citation, which counts as given) it is reported
+    deferral = {"ref": "[1]", "span": span, "target_kind": "paper"}
+    for name in ("criterion", "threshold", "remediation"):
+        step[name]["extraction"] = {
+            "status": "DEFERRED_TO_CITATION",
+            "deferrals": [deferral],
+            "searched_terms": [name],
+            "sections_searched": ["Methods"],
+        }
+        step[name]["inference"] = {"status": "LEFT_MISSING", "reason": "deferred_to_citation"}
+    assert pr.record_view(rec, "scrub").state == "reported"
     assert view.quotes == ("Frames with high motion were censored.",)
 
 

@@ -134,6 +134,9 @@ _UNTARGETED_REASON = "not_targeted_by_mvp"
 #:   stated (any of its fields reported), and not stated as not performed.
 #: * ``coregistration`` ("transform + cost_function", COBIDAS's ask: degrees of freedom and cost
 #:   function): the step is stated, as for slice time correction.
+#: * ``nuisance_regression``, ``segmentation``, ``scrub``, ``ica_denoise`` (2026-12-01, D.3's asks;
+#:   see the comment below): the step is stated, as for slice time correction. An item D.3 asks
+#:   only in a case counts only in that case (:data:`_PARTIAL_WHEN`).
 PARTIAL_FIELDS: dict[str, dict[str, tuple[str, ...]]] = {
     "intersubject_registration": {
         "spatial_normalization": ("target_space", "resolution_mm", "method", "warp"),
@@ -141,13 +144,70 @@ PARTIAL_FIELDS: dict[str, dict[str, tuple[str, ...]]] = {
     },
     "slice_time_correction": {"slice_time_correction": ("reference", "interpolation")},
     "coregistration": {"coregistration": ("transform", "cost_function")},
+    # 2026-12-01, the author's ruling ("the states follow COBIDAS": reported when the paper gives
+    # what D.3 asks for the step, partially reported when it is performed and an asked item is
+    # missing) and go-ahead on these four steps. The items are D.3's asks as the prompts quote them;
+    # the step's tool name is not one, as for coregistration. Read through ``kind_state``; of these
+    # only segmentation is also a D.3 report row.
+    # Nuisance regression: the regressors; tissue type and signal definition; physiological
+    # regressors' number. Motion expansion is left out: D.3 asks it only for motion regressors, and
+    # no field says whether a paper used any (silchenko_2023 regresses tissue signals alone).
+    "nuisance_regression": {
+        "nuisance_regression": (
+            "regressor_list",
+            "tissue_definition",
+            "tissue_signal_definition",
+            "physio_n_regressors",
+        )
+    },
+    # Segmentation: "method used to extract gray, white, CSF and other tissue classes".
+    "segmentation": {"segmentation": ("method",)},
+    # Scrubbing: criteria (threshold), censoring or interpolation, and if interpolation the method.
+    "scrub": {"scrub": ("criterion", "threshold", "remediation", "interpolation_method")},
+    # ICA denoising: the method's name (ICA-FIX, ICA-AROMA) is D.3's ask.
+    "ica_denoise": {"ica_denoise": ("method",)},
 }
 _PARTIAL_TRIGGER: dict[str, str] = {
     "intersubject_registration": "listed_field",
     "slice_time_correction": "step",
     "coregistration": "step",
+    "nuisance_regression": "step",
+    "segmentation": "step",
+    "scrub": "step",
+    "ica_denoise": "step",
+}
+#: Items D.3 asks only in a case: the field decides only when its gate field is extracted and the
+#: gate's terms pass the test (2026-12-01; D.3's "for each type" and "if interpolation").
+_PARTIAL_WHEN: dict[str, tuple[str, Any]] = {
+    "nuisance_regression.tissue_definition": ("nuisance_regression.tissue_regressors", bool),
+    "nuisance_regression.tissue_signal_definition": (
+        "nuisance_regression.tissue_regressors",
+        bool,
+    ),
+    "nuisance_regression.physio_n_regressors": (
+        "nuisance_regression.physio_regressors",
+        lambda terms: bool(terms - {"none"}),
+    ),
+    "scrub.interpolation_method": ("scrub.remediation", lambda terms: "interpolate" in terms),
 }
 _NOT_STATED_REASON = "not_stated_in_text"
+
+
+def _terms(value: Any) -> set[str]:
+    """The resolved terms of a field value (a term, a list of terms, or plain strings)."""
+    items = value if isinstance(value, list | tuple) else [value]
+    return {str(getattr(v, "resolved", None) or v) for v in items if v is not None}
+
+
+def _item_asked(path: str, by_path: dict[str, Any]) -> bool:
+    """Whether D.3 asks ``path`` on this record (:data:`_PARTIAL_WHEN`); unconditional items are."""
+    if path not in _PARTIAL_WHEN:
+        return True
+    gate_path, test = _PARTIAL_WHEN[path]
+    gate = by_path.get(gate_path)
+    if gate is None or gate.extraction_status != "EXTRACTED":
+        return False
+    return bool(test(_terms(gate.value)))
 
 
 def _kind_stated(row_id: str, kind_rows: list[Any], listed: list[Any]) -> bool:
@@ -176,6 +236,7 @@ def partial_unstated(row_id: str, mapped: list[Any]) -> list[str]:
             for r in listed
             if r.extraction_status == "MISSING_FROM_PAPER"
             and _gap_base(r.left_missing_reason) == _NOT_STATED_REASON
+            and _item_asked(r.path, by_path)
         ]
     return out
 
