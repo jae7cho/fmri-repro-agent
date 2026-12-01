@@ -6619,3 +6619,37 @@ Committed under the author's override of the working-hours hook (ALLOW_WORKHOURS
 Notes (gitignored): `extractor_mvp/results/fix8_partial_d3_2026-12-01/`.
 
 Commits here: `2cd323c`, then this entry.
+
+## 2026-12-01 — the rows labelled per dataset: a second reading of a whole-paper answer
+
+Committed under the author's override of the working-hours hook (ALLOW_WORKHOURS_COMMIT=1).
+
+- `7927bc9` — `scripts/posthoc_whole_paper_answer.py`, a second reading beside the pinned
+  scorers, on the author's words "start the per-dataset rows" and, of the two ways offered,
+  "Second reading". Not pre-registered.
+  - The cause, counted on the records of `fix7b_infer_performed_16_2026-12-01/scoring/all17`:
+    of the 97 label rows split by dataset (software apart), 75 were not compared. The record gives
+    the step one answer for the whole paper, and the pinned rule (`applies_to_scoring.score_field`,
+    DESIGN_applies_to.md section 5) scores that "collapsed" when the answer equals one dataset
+    row's and "missed" otherwise.
+  - The reading: a whole-paper answer is scored against each dataset row by the scorer's own test
+    (state, and the values as stated). Everything else is the pinned scoring. The pinned scorers
+    run in-process with `score_field` replaced; no pinned file changes. The reports are written
+    as `score_arms.py` writes them.
+  - Sized before building with the rule patched into an export of `3f65a10`; the built script's
+    reports equal that simulation's, report by report, apart from the records path.
+  - Counts on the same records: pinned 248 / 86 / 88 / 20 / 1, second reading
+    276 / 119 / 47 / 0 / 1. 61 dataset rows are now compared: 28 agree (marek_2022 10,
+    yang_2025 9, greene_2022 5, four others), 33 disagree (marek_2022 22, mostly its HCP data,
+    which came preprocessed; yang_2025 6; greene_2022 4; ladouceur_2023 1). 16 dataset rows stay
+    missed: the record has parts of its own under other names, or leaves a dataset out.
+- **Checks:** extractor_mvp 2,717 passed (2 live skipped), root 375. pre-commit clean on the
+  second pass; the first, run before the commit, joined one line of the new test. The first test
+  fails with the pinned rule in place of the new one (run). No review agents, on the author's word
+  of 2026-11-28.
+- **Not done:** the prompt change the 33 rows point to (an answer per dataset where datasets were
+  processed differently; live runs on marek_2022, yang_2025 and greene_2022).
+
+Notes (gitignored): `extractor_mvp/results/fix9_whole_paper_answer_2026-12-01/`.
+
+Commits here: `7927bc9`, then this entry.
