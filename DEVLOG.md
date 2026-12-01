@@ -6577,3 +6577,45 @@ Notes and runs (gitignored), under `extractor_mvp/results/`: `fix1_supplements_2
 `fix7_infer_performed_2026-12-01/`, `fix7b_infer_performed_16_2026-12-01/`.
 
 Commits here: `37ee552`, `cbb88b9`, then this entry.
+
+## 2026-12-01 — "partially reported" on four more steps, by what D.3 asks
+
+Committed under the author's override of the working-hours hook (ALLOW_WORKHOURS_COMMIT=1).
+
+- `2cd323c` — the author's ruling of 2026-12-01: the states follow COBIDAS. A step is reported
+  when the paper gives what D.3 asks for it, and partially reported when it is performed and asked
+  items are missing. Until now only three report rows had such a rule (the rulings of 2026-11-24).
+  - `cobidas.PARTIAL_FIELDS` gains four steps, read through `kind_state`, with the items the
+    prompts quote from D.3: nuisance regression (the regressors; tissue and signal definition when
+    tissue signals are regressed; the number of physiological regressors when some are used),
+    segmentation (method), scrub (criterion, threshold, censor or interpolate; the interpolation
+    method when interpolated), ICA denoising (method). `_PARTIAL_WHEN` holds the conditions. An
+    item deferred to a citation counts as given and the tool name is not an item, as before.
+    Motion expansion is left out: D.3 asks it only for motion regressors, and no field says
+    whether a paper used any (silchenko_2023 regresses tissue signals alone).
+  - Not given a rule, on the same ruling: distortion and gradient distortion correction (D.3 asks
+    only whether it was used), CompCor (the name D.3 asks is CompCor itself), temporal filtering
+    (not a D.3 row).
+  - Sized before building on the 17 records of
+    `fix7b_infer_performed_16_2026-12-01/scoring/all17`, the rule patched into an export of
+    `0388200` (control: the export without the patch scored those records row for row as before).
+    The author approved the four steps with motion expansion left out ("Yes, build four").
+  - Pinned scorers on the same records, no model call: 245 / 89 / 88 / 20 / 1 before,
+    248 / 86 / 88 / 20 / 1 after. 10 rows changed: 6 to agree (nuisance regression in li_2024,
+    sims_2021 and greene_2022's HCP rows; segmentation in li_2024 and silchenko_2023; scrub in
+    bakker_2012), 3 from agree (nuisance regression in greene_2022's Yale rows, ladouceur_2023 and
+    yang_2025, where the record has no tissue definition and the label says reported), 1 other
+    (greene_2022 segmentation, now partially reported against a label of not reported). In the
+    sizing I told the author 7 rows would turn to agree; the simulation's own list held 6.
+  - Re-render gate against `0388200`: 15 reports identical, 2 changed (greene_2022 and
+    silchenko_2023, the Segmentation row with "not stated: method"). li_2024's Segmentation row
+    stays flagged by the checking pass, which outranks the partial state.
+- **Checks:** extractor_mvp 2,714 passed (2 live skipped), root 375, pre-commit clean. The five
+  new tests fail with the four steps removed, and the two that test the conditions fail with
+  `_PARTIAL_WHEN` emptied (run). One existing test changed: its canned scrub step states only the
+  censoring and now reads partially reported, and reads reported once its items are given.
+  No review agents, on the author's word of 2026-11-28.
+
+Notes (gitignored): `extractor_mvp/results/fix8_partial_d3_2026-12-01/`.
+
+Commits here: `2cd323c`, then this entry.
