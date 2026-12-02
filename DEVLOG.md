@@ -6653,3 +6653,38 @@ Committed under the author's override of the working-hours hook (ALLOW_WORKHOURS
 Notes (gitignored): `extractor_mvp/results/fix9_whole_paper_answer_2026-12-01/`.
 
 Commits here: `7927bc9`, then this entry.
+
+## 2026-12-02 — provider-preprocessed data deferred to its release; Sonnet 5.5 on the 17 papers
+
+Committed under the author's override of the working-hours hook (ALLOW_WORKHOURS_COMMIT=1).
+The runs below were made on 2026-12-01; the commit is of 2026-12-02.
+
+- **Sonnet 5.5 on the plan** (the author: "test sonnet 5.5 on all the 17 papers using my
+  account"). Every run since 2026-11-28 had passed Fable 5.2 explicitly. Worktree at `0a5cf3c`,
+  `claude -p`: 17 papers, 217 calls, 0 failed, tokens worth $7.04 at API prices (Fable about
+  $38). Pinned 234 / 87 / 107 / 14 / 1 against Fable's 248 / 86 / 88 / 20 / 1; second reading
+  278 / 127 / 37 / 0 / 1 against 276 / 119 / 47 / 0 / 1. One draw per model. The author chose to
+  do prompt work on Sonnet ("Yes, on Sonnet"). Notes: `extractor_mvp/results/sonnet55_17_2026-12-01/`.
+- **Tried and dropped:** a `VARIANT_RULES` bullet asking for an answer per dataset where datasets
+  were preprocessed differently. On the API with Fable (`fix10_per_dataset_2026-12-01`, $7.76) it
+  made marek_2022 split by dataset but moved 1 of the 49 targeted rows; on Sonnet the model hardly
+  splits at all. Dropped on the author's word ("Keep rule, drop bullet").
+- `1d078df` — `PREPROCESSING_RULES`: preprocessing a data provider applied to a released dataset
+  is deferred to that release, the author's ruling ("Deferred"); until then it was reported as
+  applied (item 3 of 2026-11-09). Through `CHECKING_RULES` the checking pass reads the same.
+  - Drawn on Sonnet 5.5, 17 papers, together with the bullet above (`fix11_provider_deferred_2026-12-01`,
+    $8.26). Against the Sonnet baseline: pinned 237 / 87 / 99 / 20 / 0, second reading
+    277 / 126 / 40 / 0 / 0; 31 rows changed, 12 to agree, 13 from agree. silchenko_2023 +5 (the
+    deferrals to its ICA-FIX release); 6 from agree on papers with no release, which the change
+    does not reach. One draw per arm, so the headline is within the run-to-run spread; the
+    release deferrals did rise (sims_2021 1 to 19 fields, cattarinussi_2026 22 to 49).
+  - Five pins moved with dated notes. The checking pass's text is the one drawn; the extraction,
+    per-acquisition, temporal and spatial prompts moved again when the bullet was dropped, so as
+    committed they are not yet drawn alone.
+  - `provider_applied.py` marks extracted fields only, so it no longer finds these steps.
+- **Checks:** extractor_mvp 2,717 passed (2 live skipped), root 375; pre-commit clean at the
+  commit. No review agents, on the author's word of 2026-11-28.
+
+Notes (gitignored): `extractor_mvp/results/fix11_provider_deferred_2026-12-01/`.
+
+Commits here: `1d078df`, then this entry.
