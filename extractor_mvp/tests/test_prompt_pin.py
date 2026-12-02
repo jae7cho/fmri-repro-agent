@@ -38,7 +38,13 @@ _PINNED = {
     #: UPDATED 2026-11-11 (pre-rerun item 3; a vintage event, deliberate): VARIANT_RULES says a part names a subset of the paper's data or analyses (a measure, a data type, a dataset, a named variant) and a value is never a part. First drawn on corpus_full_v3. Superseded value was d4b7dfb601a3572002ca1e7e737dff4b26c67b8f38af75722424df1d4df10c27.
     #: UPDATED 2026-11-26 (DESIGN_prompt_schema_2026-11 step D4, the author's rulings of 2026-11-24 and 2026-11-25; a vintage event, deliberate): the five fields that have members return the paper's words in value and the member in member (C7, B5), with "other" and "-" told apart; target_space is the template, not the coordinate system of the results, and lists study_specific (B9, and every line lists its field's members); surface_registration says a pipeline is not its tool unless the text says the step ran in it (B4); datasets, cohorts and samples are parts, with the sentence on two datasets (B3, through VARIANT_RULES); the main text wins over a supplement's generated description (B13, through PREPROCESSING_RULES); the audit patch's text cleanups (B10). Not
     #: yet drawn. Superseded value was 0c547c670cb02f21b990fe2f317530c97f6e82e3fda68ccda83c48cbc94c5857.
-    "EXTRACTION_PROMPT": "1981f3873077f8dd28ee49134ac5521dd95528cbe341d55ebe95b1a0c0440bfa",
+    #: UPDATED 2026-12-01 (the author's ruling "Deferred"; a vintage event, deliberate):
+    #: PREPROCESSING_RULES defers a data provider's preprocessing of a released dataset to that
+    #: release (it was reported as applied). Drawn that day on Sonnet 5.5, 17 papers, together
+    #: with a per-dataset bullet of VARIANT_RULES that was then dropped on the author's word
+    #: (results/fix11_provider_deferred_2026-12-01); this text alone is not yet drawn. Superseded
+    #: value was 1981f3873077f8dd28ee49134ac5521dd95528cbe341d55ebe95b1a0c0440bfa.
+    "EXTRACTION_PROMPT": "80ecba31bbb5411ae5587e41db53761a7d34a4c3f3bad2fa4295bbe04eae9886",
     #: UPDATED 2026-11-09 (the author's item 3: the shared rules of prompt_rules.py; a vintage event,
     #: deliberate). Superseded value was 04ba3cb76b55342cee2ed2fd8b62fb515226fdb21511c6803f380d51913c4648.
     #: UPDATED 2026-11-11 (DESIGN_applies_to.md Stage 1, a vintage event, deliberate): inherits EXTRACTION_PROMPT's variant paragraph. Not
@@ -51,8 +57,14 @@ _PINNED = {
     #: yet drawn. Superseded value was 16df4476e82cbf45ed8758c392578e0ff903d989ee2bf2fe2e3fe3e34b885c8c.
     #: UPDATED 2026-11-28 (DESIGN_prompt_schema_2026-11, the author's ruling of that day on C36, C37 and C41; a vintage event, deliberate): the prefix holds over the rule on datasets that are preprocessed differently (C41). Not
     #: yet drawn. Superseded value was af4d89c4942a313188aa8704ed7d136c8263a71c5d09eb9eb04820575159ed7d.
+    #: UPDATED 2026-12-01 (the author's ruling "Deferred"; a vintage event, deliberate):
+    #: PREPROCESSING_RULES defers a data provider's preprocessing of a released dataset to that
+    #: release (it was reported as applied). Drawn that day on Sonnet 5.5, 17 papers, together
+    #: with a per-dataset bullet of VARIANT_RULES that was then dropped on the author's word
+    #: (results/fix11_provider_deferred_2026-12-01); this text alone is not yet drawn. Superseded
+    #: value was 7fcf0eefcb279b2c92c996e6e0ba71d87a4672cfbd284a81f088469e8512e36e.
     "PER_ACQUISITION_EXTRACTION_PROMPT": (
-        "7fcf0eefcb279b2c92c996e6e0ba71d87a4672cfbd284a81f088469e8512e36e"
+        "114ba1304d29c856dfb0885b5b2ca656fdbd52d86d24f33cc2d181a2f18c7109"
     ),
     #: The motion stanza, pinned 2026-10-21 BEFORE the reachability probe runs. This is what makes
     #: prereg C2 ("committed BEFORE the run") and C21 ("the vocabulary may not be extended after
@@ -234,7 +246,13 @@ _PINNED = {
     #: state needs it"); a tool or a value is still never inferred. First drawn that day on
     #: li_2024 alone (results/fix7_infer_performed_2026-12-01). Superseded
     #: value was 93ac9ede4d22e4ad203ae1b077344941d1affdd4c50b7c8ee5f7c360e882bb92.
-    "TEMPORAL_VOLUME_PROMPT": "d76b732132db4766ba1682e3b0db6ea12c940998416e91899780847c9123297c",
+    #: UPDATED 2026-12-01 (the author's ruling "Deferred"; a vintage event, deliberate):
+    #: PREPROCESSING_RULES defers a data provider's preprocessing of a released dataset to that
+    #: release (it was reported as applied). Drawn that day on Sonnet 5.5, 17 papers, together
+    #: with a per-dataset bullet of VARIANT_RULES that was then dropped on the author's word
+    #: (results/fix11_provider_deferred_2026-12-01); this text alone is not yet drawn. Superseded
+    #: value was d76b732132db4766ba1682e3b0db6ea12c940998416e91899780847c9123297c.
+    "TEMPORAL_VOLUME_PROMPT": "7d6006037a8f9dad6f812638af34a16c04efc938b4a8dcd4e786f289fa05fd5a",
     #: UPDATED 2026-10-28, the author's item 4: coregistration method = the tool, cost_function =
     #: bbr | mutual_information | correlation_ratio | other. Superseded SPATIAL_PROMPT value (item 2):
     #: 95189d772ff6dbe3e547a1cff69941adf4a4f084aaab75f11b4d6d9648b42b80.
@@ -290,7 +308,13 @@ _PINNED = {
     #: state needs it"); a tool or a value is still never inferred. First drawn that day on
     #: li_2024 alone (results/fix7_infer_performed_2026-12-01). Superseded
     #: value was a8acb38e11b9565ac9ccb4dfcb4366604fa32151ef95defaa0962c371211bdac.
-    "SPATIAL_PROMPT": "7143a24c86e8140a5cc344806ff20728d88a2dfa9c475dfa48d4b4600e303e0e",
+    #: UPDATED 2026-12-01 (the author's ruling "Deferred"; a vintage event, deliberate):
+    #: PREPROCESSING_RULES defers a data provider's preprocessing of a released dataset to that
+    #: release (it was reported as applied). Drawn that day on Sonnet 5.5, 17 papers, together
+    #: with a per-dataset bullet of VARIANT_RULES that was then dropped on the author's word
+    #: (results/fix11_provider_deferred_2026-12-01); this text alone is not yet drawn. Superseded
+    #: value was 7143a24c86e8140a5cc344806ff20728d88a2dfa9c475dfa48d4b4600e303e0e.
+    "SPATIAL_PROMPT": "c086d882751c833cb05dd7af7394793151efb01abe06bba73496ca772c249bd8",
     #: The checking pass, pinned 2026-10-29 at its first build (DESIGN_report_v2.md §3, ratified that
     #: day). Its first run is the vintage coverage_v3; a change is a dated vintage event.
     #: UPDATED 2026-11-02, the author's item 2: the checking pass returns `unplaced` (preprocessing statements no field captured, each with its sentence and its D.3 row or "no row"; never changes a field); its scope paragraph and software question restated to the SCOPE rule of the same day (structural steps that feed the fMRI analysis in). First drawn as coverage_v4. Superseded VERIFIER_PROMPT value:
@@ -305,7 +329,11 @@ _PINNED = {
     #: yet drawn. Superseded value was 99fc0645abc5afdfa512a6d0f9f18f35811d0f983f4ee0b84912eb7c0ead01a4.
     #: UPDATED 2026-11-28 (DESIGN_prompt_schema_2026-11, the author's ruling of that day on C36, C37 and C41; a vintage event, deliberate): B7 as in calls T and S (C41, through CHECKING_RULES). Not
     #: yet drawn. Superseded value was 7e8c457ff318ebb6a9d574fe1279c8624413d6f41af1c508a6f2eef338d2e09f.
-    "VERIFIER_PROMPT": "ef90ca96aa0b9f7816f0c11abfd7368c158bcb3c351ee9386724bb6d3557bcd3",
+    #: UPDATED 2026-12-01 (the author's ruling "Deferred"; a vintage event, deliberate): through
+    #: CHECKING_RULES, a data provider's preprocessing of a released dataset is deferred to that
+    #: release. Drawn that day on Sonnet 5.5 (results/fix11_provider_deferred_2026-12-01).
+    #: Superseded value was ef90ca96aa0b9f7816f0c11abfd7368c158bcb3c351ee9386724bb6d3557bcd3.
+    "VERIFIER_PROMPT": "f0e64cae888819cee9c645841a8575ff8c99f74a26e4c5d134df4aef59fd9b67",
 }
 
 #: The frozen per-step phrase table behind the ``performed`` support check (item 2, 2026-10-28):
@@ -428,12 +456,14 @@ def test_the_three_pre_existing_hashes_did_not_move_with_the_coverage_calls() ->
     DESIGN_prompt_schema_2026-11 (the term and its member, and the rulings it carries); the
     values before that were 0c547c67…c94c5857 / 16df4476…4b885c8c, and the motion stanza
     did not move. The per-acquisition prompt moved alone on 2026-11-28, with one sentence in its
-    prefix (C41); its value before that was af4d89c4…59ed7d."""
+    prefix (C41); its value before that was af4d89c4…59ed7d. Both moved on 2026-12-01 with the
+    provider rule; the values before that were 1981f387…c0440bfa / 7fcf0eef…8512e36e,
+    and the motion stanza did not move."""
     assert _PINNED["EXTRACTION_PROMPT"] == (
-        "1981f3873077f8dd28ee49134ac5521dd95528cbe341d55ebe95b1a0c0440bfa"
+        "80ecba31bbb5411ae5587e41db53761a7d34a4c3f3bad2fa4295bbe04eae9886"
     )
     assert _PINNED["PER_ACQUISITION_EXTRACTION_PROMPT"] == (
-        "7fcf0eefcb279b2c92c996e6e0ba71d87a4672cfbd284a81f088469e8512e36e"
+        "114ba1304d29c856dfb0885b5b2ca656fdbd52d86d24f33cc2d181a2f18c7109"
     )
     assert _PINNED["MOTION_METHOD_PROMPT"] == (
         "b00937747b00f0f7dc46d6e68d54deca95d860e5b6c3b3e03542f07866f43837"

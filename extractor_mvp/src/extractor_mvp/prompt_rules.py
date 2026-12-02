@@ -11,14 +11,18 @@ from __future__ import annotations
 #: ruling C8): where the main text and a supplement's generated pipeline description disagree,
 #: the main text is reported. The first sentence is B13's own; the two after it were written
 #: for D4 (where the supplement begins in the text; detail only the supplement states).
+#: 2026-12-01, the author's ruling ("Deferred"): preprocessing a data provider applied to a
+#: released dataset is deferred to that release, as the labels read it; until then it was reported
+#: as applied (item 3 of 2026-11-09). provider_applied.py marks EXTRACTED fields only, so it no
+#: longer finds these.
 PREPROCESSING_RULES = """\
 Rules for every field:
 - Volumes "co-registered" or "registered" to correct for head motion (to a volume of the same run)
   is motion correction, not coregistration. Coregistration aligns the functional data to an
   anatomical image.
 - Preprocessing that a data provider applied to a released dataset (e.g. "minimally preprocessed
-  data from the <release>") is reported as applied: give the step and its values with the sentence
-  that names the release as the quote.
+  data from the <release>") is deferred to that release: the step's fields are "deferred", with
+  the sentence that names the release as the deferral sentence.
 - Smoothing of statistical, contrast or parameter maps is not preprocessing of the BOLD data: it is
   not spatial smoothing.
 - A confound that is computed or made available (framewise displacement, DVARS, motion parameters,

@@ -177,7 +177,7 @@ def test_the_rules_are_in_every_extraction_prompt_and_the_checking_pass_not_the_
     assert CHECKING_RULES in VERIFIER_PROMPT
     for line in (
         "is motion correction, not coregistration",
-        "is reported as applied",
+        "is deferred to that release",
         "is not spatial smoothing",
         "is not applied unless the paper says it was regressed out",
     ):
