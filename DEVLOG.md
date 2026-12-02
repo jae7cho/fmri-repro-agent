@@ -6688,3 +6688,33 @@ The runs below were made on 2026-12-01; the commit is of 2026-12-02.
 Notes (gitignored): `extractor_mvp/results/fix11_provider_deferred_2026-12-01/`.
 
 Commits here: `1d078df`, then this entry.
+
+## 2026-12-02 — seven pipeline-table cells marked as performed
+
+Committed under the author's override of the working-hours hook (ALLOW_WORKHOURS_COMMIT=1).
+
+- **Sized and skipped first:** "partially reported" rules for distortion correction, gradient
+  distortion correction, filtering and brain extraction. On the records of
+  `fix11_provider_deferred_2026-12-01` the best field set gained 5 rows (distortion with the tool
+  name, against the coregistration ruling); filtering and brain extraction lost rows on every
+  field. The author: "Skip it". Nothing built.
+- `2719a60` — `pipeline_steps._TABLE`, on the author's ruling ("Yes, mark them"): CONN
+  coregistration, distortion correction, gradient distortion correction, intensity correction,
+  non-steady-state removal and despiking, and ABCD-BIDS non-steady-state removal, each marked as
+  performed (were no, or depends). These were the rows where the label says deferred and the record
+  not reported because the draft table of 2026-11-29 said the pipeline does not perform the step,
+  or did not decide.
+  - Of the 22 such rows on those records, the other 10 were left: 6 where a cell change trades
+    rows (fMRIPrep scrubbing and smoothing, ABCD-BIDS despiking and slice timing), 5 where no
+    pipeline is named, 1 the other way round (cattarinussi_2026 brain extraction).
+  - Re-scored the stored records (no model calls): pinned 237 / 87 / 99 / 20 / 0 to
+    247 / 77 / 97 / 22 / 0; second reading 277 / 126 / 40 / 0 / 0 to 289 / 114 / 40 / 0 / 0.
+    12 rows changed in each reading, none from agree: achuthan_2023 5, schwartz_2018 6,
+    marek_2022 2 (pinned: marek's two dataset rows collapsed, from missed).
+- **Checks:** extractor_mvp 2,717 passed (2 live skipped), root 375; pre-commit clean on the second
+  pass (ruff format rewrapped the test on the first). No review agents, on the author's word of
+  2026-11-28.
+
+Notes (gitignored): `extractor_mvp/results/fix12_pipeline_cells_2026-12-02/`.
+
+Commits here: `2719a60`, then this entry.
