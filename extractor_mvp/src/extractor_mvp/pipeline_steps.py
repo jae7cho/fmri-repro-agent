@@ -59,11 +59,16 @@ _TABLE = {
     "hcp_minimal": "y     y   y     y     y    y    y      n     n    n       n     n    n       n   n    d",
     "hcp_icafix": " y     y   y     y     y    y    y      n     n    n       n     y    n       y   y    d",
     "abcd_daic": "  y     y   y     y     y    y    y      n     y    n       y     y    n       n   y    n",
-    "abcd_bids": "  y     y   y     y     y    d    y      n     d    n       y     y    n       n   y    d",
-    "conn": "       y     y   n     y     d    n    n      y     n    n       y     y    y       n   y    y",
+    "abcd_bids": "  y     y   y     y     y    d    y      n     y    n       y     y    n       n   y    d",
+    "conn": "       y     y   y     y     y    y    y      y     y    y       y     y    y       n   y    y",
     "fmriprep": "   y     y   y     y     d    n    y      d     n    n       n     n    n       d   n    n",
     "xcp_d": "      n     n   n     n     n    n    n      n     d    d       y     y    d       d   y    y",
 }  # fmt: skip
+# 2026-12-02, the author's ruling ("Yes, mark them"): seven cells marked as performed where the
+# author's labels defer the step to the pipeline and the draft said otherwise. CONN: coregistration,
+# distortion correction, gradient distortion correction, intensity correction, non-steady-state
+# removal, despiking (achuthan_2023, schwartz_2018); ABCD-BIDS: non-steady-state removal
+# (marek_2022). Before: conn "y y n y d n n y n n y y y n y y", abcd_bids init "d".
 
 #: ``{pipeline id: {step: "yes" | "no" | "depends"}}``. ``conn`` is CONN's default pipeline;
 #: ``hcp_icafix`` is the HCP minimal pipeline with ICA-FIX, as in the HCP's denoised releases.

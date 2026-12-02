@@ -39,6 +39,17 @@ def test_the_table_has_every_step_for_every_pipeline() -> None:
         assert tuple(steps) == STEPS and set(steps.values()) <= {"yes", "no", "depends"}
     assert PIPELINE_STEPS["hcp_minimal"]["slice_time_correction"] == "no"
     assert PIPELINE_STEPS["conn"]["slice_time_correction"] == "yes"
+    # the author's ruling of 2026-12-02
+    for step in (
+        "coregistration",
+        "distortion_correction",
+        "gradient_distortion_correction",
+        "intensity_correction",
+        "nonsteadystate_removal",
+        "despike",
+    ):
+        assert PIPELINE_STEPS["conn"][step] == "yes"
+    assert PIPELINE_STEPS["abcd_bids"]["nonsteadystate_removal"] == "yes"
 
 
 def test_a_name_names_its_listed_pipelines_and_a_package_names_none() -> None:
@@ -63,7 +74,7 @@ def test_several_pipelines_perform_a_step_when_one_does() -> None:
 def test_a_blanket_deferral_of_a_step_the_pipeline_does_not_perform_is_not_reported() -> None:
     hcp = ("hcp_minimal",)
     assert kind_state(_step("slice_time_correction", DEFERRED, hcp)) == "not_reported"
-    assert kind_state(_step("coregistration", DEFERRED, ("conn",))) == "not_reported"
+    assert kind_state(_step("ica_denoise", DEFERRED, ("conn",))) == "not_reported"
     # the pipeline performs it: the deferral stands
     assert kind_state(_step("brain_extraction", DEFERRED, hcp)) == "deferred"
     # the step is deferred to some other source: the paper mentions it, and it stays deferred
@@ -93,10 +104,10 @@ def test_depends_no_pipeline_and_a_stated_step_keep_their_states() -> None:
 
 
 def test_the_report_rows_follow_and_the_gradient_row_reads_its_own_step() -> None:
-    """CONN: distortion correction depends, gradient distortion correction is not performed; both
-    report rows read the one distortion_correction step."""
-    rows = _step("distortion_correction", DEFERRED, ("conn",)) + _step(
-        "brain_extraction", MISSING, ("conn",)
+    """fMRIPrep: distortion correction depends, gradient distortion correction is not performed;
+    both report rows read the one distortion_correction step."""
+    rows = _step("distortion_correction", DEFERRED, ("fmriprep",)) + _step(
+        "brain_extraction", MISSING, ("fmriprep",)
     )
     cov = {rc.row.row_id: rc for rc in assess_coverage(rows, None)}
     assert row_state(cov["distortion_correction"], rows) == "deferred"
