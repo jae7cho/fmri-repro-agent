@@ -6718,3 +6718,31 @@ Committed under the author's override of the working-hours hook (ALLOW_WORKHOURS
 Notes (gitignored): `extractor_mvp/results/fix12_pipeline_cells_2026-12-02/`.
 
 Commits here: `2719a60`, then this entry.
+
+## 2026-12-03 — the software card lists every package
+
+Committed under the author's override of the working-hours hook (ALLOW_WORKHOURS_COMMIT=1).
+
+- `bcee909` — `SPATIAL_PROMPT`, on the author's ruling ("Yes, every package"): `software_mentions`
+  lists every piece of software the methods name as used in the study, whatever it was used for.
+  It had listed only software used for a preprocessing step in scope, while the labels list
+  analysis and statistics software too. The spatial pin moved with a dated note; the scope test
+  was rewritten for the ruling.
+- **Run:** Sonnet 5.5 through `claude -p`, 17 papers, 0 failed calls, tokens worth $8.52 at API
+  prices. Before: the records of `fix11_provider_deferred_2026-12-01` re-scored with the code of
+  `ada7ca7`.
+  - Pinned 247 / 77 / 97 / 22 / 0 to 262 / 71 / 92 / 18 / 0; second reading
+    289 / 114 / 40 / 0 / 0 to 311 / 110 / 22 / 0 / 0.
+  - Software card: 13 rows to agree, 2 from agree (hermans_2024 FreeSurfer, maheu_2011 Matlab, not
+    listed this draw); 44 agree, 20 missed, 3 disagree of 67.
+  - Other cards, second reading: 14 to agree, 8 from agree; the change does not reach them, so of
+    the size of the draw.
+  - Still missed: about 10 name mismatches (SPM against SPM12 or SPM99, AFNI's and FSL's long
+    names, ABCD-BIDS); the rest not listed (MATLAB, R, GraphPad Prism, Rex, HCP pipelines,
+    FreeSurfer in two papers). One draw.
+- **Checks:** extractor_mvp 2,717 passed (2 live skipped), root 375; pre-commit clean. No review
+  agents, on the author's word of 2026-11-28.
+
+Notes (gitignored): `extractor_mvp/results/fix13_all_software_2026-12-03/`.
+
+Commits here: `bcee909`, then this entry.
