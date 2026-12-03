@@ -1111,21 +1111,19 @@ def test_a_fused_major_version_is_major_only_not_no_version() -> None:
     )
 
 
-def test_the_scope_rule_applies_to_software_mentions() -> None:
-    """2026-11-02, the author's queued fix, restated the same day by the author's ruling: call S lists
-    software for any step in the SCOPE rule -- the functional preprocessing and the structural steps
-    that feed it -- and not software for structural-only analyses, statistics or prediction
-    (Gracia-Tabuenca's FreeSurfer surfaces, AtlasTrack, caret are out)."""
+def test_software_mentions_lists_every_package_whatever_its_use() -> None:
+    """2026-12-03, the author's ruling ("Yes, every package"): call S lists every piece of software
+    the methods text names as used, whatever for. Until then it listed software for steps in the
+    SCOPE rule only (the ruling of 2026-11-02), leaving statistics, analysis, structural-only and
+    stimulus software out, while the labels count all of it."""
     from extractor_mvp.coverage_extractor import SPATIAL_PROMPT
 
     section = SPATIAL_PROMPT.split("## Software the paper names (software_mentions)")[1].split(
         "\n## "
     )[0]
-    assert "USED FOR A STEP IN THE SCOPE RULE ABOVE" in section
-    assert "structural step that feeds the fMRI analysis" in section
-    assert "a structural-only analysis (morphometry, diffusion, tractography)" in section
-    assert "prediction or machine learning" in section
-    assert "for ANY part of the methods" not in section
+    assert "whatever\n  it was used for" in section
+    assert "SCOPE RULE ABOVE" not in section
+    assert "is NOT listed" not in section
     assert "SCOPE: the preprocessing of the functional (BOLD)" in SPATIAL_PROMPT
 
 

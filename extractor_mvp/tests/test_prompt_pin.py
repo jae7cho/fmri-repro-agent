@@ -314,7 +314,12 @@ _PINNED = {
     #: with a per-dataset bullet of VARIANT_RULES that was then dropped on the author's word
     #: (results/fix11_provider_deferred_2026-12-01); this text alone is not yet drawn. Superseded
     #: value was 7143a24c86e8140a5cc344806ff20728d88a2dfa9c475dfa48d4b4600e303e0e.
-    "SPATIAL_PROMPT": "c086d882751c833cb05dd7af7394793151efb01abe06bba73496ca772c249bd8",
+    #: UPDATED 2026-12-03 (the author's ruling "Yes, every package"; a vintage event, deliberate):
+    #: software_mentions lists every piece of software the methods text names as used in the study,
+    #: whatever it was used for (it excluded statistics, analysis, structural-only and stimulus
+    #: software). Drawn that day on Sonnet 5.5, 17 papers (results/fix13_all_software_2026-12-03).
+    #: Superseded value was c086d882751c833cb05dd7af7394793151efb01abe06bba73496ca772c249bd8.
+    "SPATIAL_PROMPT": "f3b6e72a13b3ade0d768ced986c73dcf35b3efbd439a8de8e8e640ebfa1e7ec4",
     #: The checking pass, pinned 2026-10-29 at its first build (DESIGN_report_v2.md §3, ratified that
     #: day). Its first run is the vintage coverage_v3; a change is a dated vintage event.
     #: UPDATED 2026-11-02, the author's item 2: the checking pass returns `unplaced` (preprocessing statements no field captured, each with its sentence and its D.3 row or "no row"; never changes a field); its scope paragraph and software question restated to the SCOPE rule of the same day (structural steps that feed the fMRI analysis in). First drawn as coverage_v4. Superseded VERIFIER_PROMPT value:

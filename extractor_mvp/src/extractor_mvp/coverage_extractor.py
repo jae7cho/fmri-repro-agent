@@ -401,12 +401,8 @@ intensity_correction_method: members: n4, fast_bias, other. A pipeline or packag
 ## Software the paper names (software_mentions)
 D.3 asks, for each software used, its version and revision number.
 software_mentions: a list with one entry per distinct piece of software the methods text names as
-  USED FOR A STEP IN THE SCOPE RULE ABOVE -- packages, toolboxes, pipelines, in-house code named
-  as such. So software for the functional data's preprocessing IS listed, and so is software for a
-  structural step that feeds the fMRI analysis (brain extraction, a segmentation used for masks or
-  regressors, bias-field correction, the structural registration target). Software used only for
-  a structural-only analysis (morphometry, diffusion, tractography), for statistics or first-level
-  models, for prediction or machine learning, or for stimulus delivery is NOT listed.
+  used in this study -- packages, toolboxes, pipelines, in-house code named as such -- whatever
+  it was used for.
   name = as written; version = only a SEPARATE version string the text states ("FreeSurfer v5.3"
   -> version "5.3"; a version fused into the name, as in "SPM12", stays in the name and version
   is empty); used_for = the paper's own words for what it was used for, if the sentence says;
