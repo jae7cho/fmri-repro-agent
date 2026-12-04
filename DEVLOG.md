@@ -6746,3 +6746,35 @@ Committed under the author's override of the working-hours hook (ALLOW_WORKHOURS
 Notes (gitignored): `extractor_mvp/results/fix13_all_software_2026-12-03/`.
 
 Commits here: `bcee909`, then this entry.
+
+## 2026-12-04 — resting-state features, beside the schema
+
+Committed under the author's override of the working-hours hook (ALLOW_WORKHOURS_COMMIT=1).
+The work ran on 2026-12-03.
+
+- `30c36db` — on the author's rulings ("Yes, build it", "Option 2, beside"): call T
+  (`TEMPORAL_VOLUME_PROMPT`) lists each resting-state measure the study computes (measure, band,
+  ReHo neighbourhood and measure, quote), an empty list when none. It is stored in the record's
+  own key `resting_state_features`, not a schema field, so the schema version did not move. Each
+  entry is marked verified when its quote resolves and holds the measure's words, and kept
+  either way. The report shows the measures after the coverage, not as a D.3 row and not
+  counted. The v2 scorer reads the key; after the run the author ruled "Yes, count them all", so
+  every listed measure counts, verified or not; a record without the key stays not_assessed.
+  The prompt, request-schema and scorer pins moved with dated notes.
+- **Run:** Sonnet 5.5 through `claude -p`, 17 papers, 0 failed calls, tokens worth $7.99 at API
+  prices. Before: the records of `fix13_all_software_2026-12-03`, scored with the same code.
+  - Pinned 262 / 71 / 92 / 18 / 0 to 281 / 55 / 85 / 22 / 0; second reading
+    311 / 110 / 22 / 0 / 0 to 324 / 93 / 26 / 0 / 0.
+  - Resting-state card: 0 to 16 of 18 agree; bassett_2011 and silchenko_2023 listed no measure.
+    Counting verified measures only, as first built: 9 agree.
+  - Other cards, second reading: 9 rows to agree, 11 from agree; on the cards call T reads, 1 and
+    5. One draw.
+  - Values agree 106 to 104 (second reading). All 17 papers' labels count functional
+    connectivity; none labels ALFF or ReHo, the measures D.3 names.
+- **Checks:** extractor_mvp 2,722 passed (2 live skipped), root 375; pre-commit clean. No review
+  agents, on the author's word of 2026-11-28.
+
+Notes (gitignored): `extractor_mvp/results/fix14_resting_state_2026-12-03/`, with the value
+mismatches sized by cause in `values/`.
+
+Commits here: `30c36db`, then this entry.
