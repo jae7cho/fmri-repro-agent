@@ -252,7 +252,12 @@ _PINNED = {
     #: with a per-dataset bullet of VARIANT_RULES that was then dropped on the author's word
     #: (results/fix11_provider_deferred_2026-12-01); this text alone is not yet drawn. Superseded
     #: value was d76b732132db4766ba1682e3b0db6ea12c940998416e91899780847c9123297c.
-    "TEMPORAL_VOLUME_PROMPT": "7d6006037a8f9dad6f812638af34a16c04efc938b4a8dcd4e786f289fa05fd5a",
+    #: UPDATED 2026-12-03 (the author's rulings "Yes, build it" and "Option 2, beside"; a vintage
+    #: event, deliberate): call T asks resting_state_features (each resting-state measure the
+    #: study computes, its band and ReHo settings), stored beside the schema in the record's own
+    #: key. Drawn that day on Sonnet 5.5, 17 papers (results/fix14_resting_state_2026-12-03).
+    #: Superseded value was 7d6006037a8f9dad6f812638af34a16c04efc938b4a8dcd4e786f289fa05fd5a.
+    "TEMPORAL_VOLUME_PROMPT": "32cefd4ee1295607e9a906b4037317ae7cb8e5716ca02f9c5ad837fe78fbe485",
     #: UPDATED 2026-10-28, the author's item 4: coregistration method = the tool, cost_function =
     #: bbr | mutual_information | correlation_ratio | other. Superseded SPATIAL_PROMPT value (item 2):
     #: 95189d772ff6dbe3e547a1cff69941adf4a4f084aaab75f11b4d6d9648b42b80.
@@ -599,10 +604,13 @@ _PINNED_REQUEST_SCHEMAS = {
         "extractor",
         "MotionMethodExtraction",
     ): "619b2b726d8bd80cc0655b556c676677ee64ed0d2a9e852f5ff2d5e160debafd",
+    #: UPDATED 2026-12-03 (with TEMPORAL_VOLUME_PROMPT): the resting_state_features list joins
+    #: the schema. Superseded value was
+    #: 77216805632d21ef13c846055ff50a029425c49ff5e8f03c06562e13c843592a.
     (
         "coverage_extractor",
         "TemporalVolumeExtraction",
-    ): "77216805632d21ef13c846055ff50a029425c49ff5e8f03c06562e13c843592a",
+    ): "88a54a8bbce575ee7c96ac55b81780b636381e441c59905a646e0e7683ed5e9e",
     (
         "coverage_extractor",
         "SpatialExtraction",

@@ -33,8 +33,14 @@ _spec.loader.exec_module(ml)
 
 #: sha256 of the pre-registered rules for the four rows and each per-sheet script (2026-11-11). A
 #: change after labels exist is a dated event: update the pin with a note saying what changed and why.
+#: UPDATED 2026-12-03 (the author's rulings "Yes, build it" and "Option 2, beside"; a dated event,
+#: deliberate): the resting_state_feature sheet reads the record's ``resting_state_features`` key
+#: (resting_state_view) instead of not_assessed for every record; a record without the key still
+#: scores as not_assessed. Then the same day ("Yes, count them all"): every measure listed counts,
+#: verified or not. Superseded value of preproc_rows_scoring_v2.py was
+#: eef187ad2b6c9636144296c45396ad5e5f7a03d70f2275c7a422173c41554635.
 PINNED_SHA256 = {
-    "preproc_rows_scoring_v2.py": "eef187ad2b6c9636144296c45396ad5e5f7a03d70f2275c7a422173c41554635",
+    "preproc_rows_scoring_v2.py": "a97d163b45dc3f3692cdcf4385140ac58c61b5084f7ccd91ff65e4284785bc9e",
     "score_rows_gradient_distortion_correction.py": "eeac118a4efdb787a7d30f46f508ca94b0176505f283cd6b226aaded52004ba9",
     "score_rows_intersubject_registration.py": "35154fd8064050bdd1c0e5b7921fa754f76b9163d0f0bb6de7b83348964b6dd1",
     "score_rows_resting_state_feature.py": "337093f6c50675032d906900a6c66e7a8df8094c423f481ac6560425c9f949f9",
@@ -210,6 +216,62 @@ def test_resting_state_feature_is_not_assessed() -> None:
     assert {x.outcome for x in v2.score(rows[:2], {"agtzidis_2020": view})} == {"missed"}
     out = v2.compare({"band_hz": "0.01-0.08 Hz", "measure": ""}, view)
     assert out == {"band_hz": "not asked in this record's schema", "measure": "not labelled"}
+
+
+def _with_features(features: list[dict[str, Any]] | None) -> dict[str, Any]:
+    rec = _canned_record()
+    if features is not None:
+        rec["resting_state_features"] = features
+    return rec
+
+
+def _feature(measure: str, verified: bool = True, **kw: Any) -> dict[str, Any]:
+    return {
+        "measure": measure,
+        "verbatim_quote": "A synthetic sentence.",
+        "verified": verified,
+        **kw,
+    }
+
+
+def test_resting_state_view_reads_the_records_key() -> None:
+    # a record written before the key: not assessed, as every record was until 2026-12-03
+    assert v2.resting_state_view(_with_features(None)).state == "not_assessed"
+    # an empty list: the paper computes none
+    assert v2.resting_state_view(_with_features([])).state == "not_reported"
+    # an unverified measure counts too (the author, 2026-12-03: "Yes, count them all")
+    assert v2.resting_state_view(_with_features([_feature("ALFF", False)])).state == "reported"
+    view = v2.resting_state_view(
+        _with_features(
+            [_feature("ALFF", band_hz="0.01-0.08"), _feature("ReHo", reho_measure="KCC")]
+        )
+    )
+    assert view.state == "reported"
+    rows = [
+        _label("resting_state_feature", values={"measure": "ReHo", "band_hz": "0.01-0.08"}),
+        _label("resting_state_feature", applies_to="HCP", values={"measure": "graph measures"}),
+        _label("resting_state_feature", state="not_reported"),
+    ]
+    a, b, c = v2.score_not_assessed(rows, {"agtzidis_2020": view})
+    assert (a.state_agrees, a.values["measure"], a.values["band_hz"]) == (True, "agree", "agree")
+    # a part the label names is not matched: the row is scored against the paper's one answer
+    assert b.outcome == "scored" and b.values["measure"] == "disagree"
+    assert c.state_agrees is False
+
+
+def test_the_resting_state_run_reads_the_key(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import json
+
+    (tmp_path / "papers").mkdir()
+    rec = _with_features([_feature("ALFF", band_hz="0.01-0.08")])
+    (tmp_path / "papers" / "agtzidis_2020.json").write_text(json.dumps(rec))
+    rows = [_label("resting_state_feature", values={"measure": "ALFF"})]
+    monkeypatch.setattr(v2, "load_labels", lambda sheet, path: rows)
+    code, text = v2.run("resting_state_feature", tmp_path / "x.xlsx", tmp_path)
+    assert code == 0
+    assert "| co-adjudicated | agtzidis_2020 | all | reported | reported | agree |" in text
 
 
 # --- software ------------------------------------------------------------------------------------

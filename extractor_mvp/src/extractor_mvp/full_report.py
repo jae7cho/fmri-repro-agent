@@ -332,5 +332,6 @@ def render_record(record: dict[str, Any]) -> str:
     # 2026-11-09 (the author's request): the reconstructed preprocessing, appended after every
     # existing section so those sections render byte for byte as before
     from extractor_mvp.pseudocode import report_block
+    from extractor_mvp.render import resting_state_block
 
-    return report + report_block(record)
+    return report + resting_state_block(record) + report_block(record)

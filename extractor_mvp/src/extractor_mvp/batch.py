@@ -621,6 +621,9 @@ def process_paper(
         # more than one preprocessing variant, with quote and count -- stored as dumped fields by
         # call so the renderer and the re-render script read one shape.
         "multiple_pipelines": multiple_pipelines,
+        # 2026-12-03 (the author's ruling, "Option 2, beside"): call T's resting-state measures,
+        # beside the schema; absent from a record written before
+        "resting_state_features": (coverage_out[0].resting_state if coverage_out else None),
         # report v2 §3 (2026-10-29): the checking pass, verdicts by field path; the extraction arms
         # above are untouched by it
         "verifier": verifier,

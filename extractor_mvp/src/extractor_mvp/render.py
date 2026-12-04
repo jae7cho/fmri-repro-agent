@@ -1371,6 +1371,35 @@ _HOP_TARGET_STATE = {
 }
 
 
+def resting_state_block(record: dict[str, Any]) -> str:
+    """2026-12-03 (the author's ruling, "Option 2, beside"): the resting-state measures call T
+    read, from the record's ``resting_state_features`` key. Not a D.3 row of the coverage below and
+    not counted in it. "" for a record without the key (every record before), so those render as
+    before."""
+    features = record.get("resting_state_features")
+    if features is None:
+        return ""
+    lines = [
+        "",
+        "## Resting state features (read beside the extraction; not counted in the COBIDAS "
+        "coverage)",
+        "",
+    ]
+    if not features:
+        lines.append("- None computed in the methods text.")
+    for f in features:
+        bits = [f["measure"]]
+        if f.get("band_hz"):
+            bits.append(f"band {f['band_hz']} Hz")
+        if f.get("reho_neighbourhood"):
+            bits.append(f"ReHo neighbourhood {f['reho_neighbourhood']}")
+        if f.get("reho_measure"):
+            bits.append(f"ReHo measure {f['reho_measure']}")
+        flag = "" if f.get("verified") else " [unverified: measure not found in its quote]"
+        lines.append(f'- {"; ".join(bits)}{flag} -- "{f["verbatim_quote"]}"')
+    return "\n".join(lines) + "\n"
+
+
 def _second_hop_section(
     second_hop: list[dict[str, Any]] | None,
     data_release: dict[str, Any] | None = None,

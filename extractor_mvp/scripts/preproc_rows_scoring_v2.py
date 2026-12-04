@@ -21,10 +21,15 @@ These rows are not one schema step each, so each sheet says where its record val
   resolution_mm; ``warp_type`` against warp or transform_type; ``interpolation`` against
   interpolation; ``cost_function``: not asked in the schema. A value agrees when it agrees with any
   of its record fields. applies_to: parts from spatial_normalization's varied fields.
-- **resting_state_feature.** A D.3 row the extractor does not assess (``cobidas.EXCLUDED_D3_ROWS``):
-  every row (whatever its applies_to) is scored directly, record state not_assessed and every value
-  "not asked in this record's schema", never through the parts matcher. The sheet's report is the
-  labels' own counts.
+- **resting_state_feature.** A D.3 row outside the report's coverage (``cobidas.EXCLUDED_D3_ROWS``):
+  every row (whatever its applies_to) is scored directly against its paper's one answer, never
+  through the parts matcher. 2026-12-03 (the author's ruling, "Yes, build it" and "Option 2,
+  beside"): the answer is the record's ``resting_state_features`` key, call T's list of measures
+  beside the schema. State reported when it holds a measure, not_reported when it holds none;
+  ``measure``, ``band_hz``, ``reho_neighbourhood`` and ``reho_measure`` agree when they agree with
+  any measure's. Every measure the model lists counts, verified or not (the author, 2026-12-03:
+  "Yes, count them all"; the quote check is a flag in the report only). A record without the key (written before) is not_assessed, every
+  value "not asked in this record's schema", as every record was until then.
 - **software.** One row per package, keyed by name. The record's packages are
   ``cobidas.software_mentions_for_row`` (the Software row's own list: named software, and the base
   pipeline). A label package matches the record package whose name is the same (case, spaces, "_"
@@ -273,10 +278,26 @@ def not_assessed_view(record: dict[str, Any]) -> StepView:
     return StepView("not_assessed", {}, frozenset())
 
 
+def resting_state_view(record: dict[str, Any]) -> StepView:
+    """2026-12-03: the record's ``resting_state_features`` (every measure listed), or the
+    not-assessed view for a record without the key."""
+    features = record.get("extraction_json", record).get("resting_state_features")
+    if features is None:
+        return not_assessed_view(record)
+    kept = list(features)
+    fields = FIELDS["resting_state_feature"]
+    values: dict[str, Any] = {}
+    for name in fields:
+        got = [f[name] for f in kept if f.get(name)]
+        if got:
+            values[name] = ("any of", got)
+    return StepView("reported" if kept else "not_reported", values, frozenset(fields))
+
+
 VIEWS = {
     "gradient_distortion_correction": gradient_view,
     "intersubject_registration": intersubject_view,
-    "resting_state_feature": not_assessed_view,
+    "resting_state_feature": resting_state_view,
 }
 
 
@@ -388,7 +409,7 @@ def score(labels: list[base.RowLabel], records: dict[str, StepView]) -> list[bas
 def score_not_assessed(
     labels: list[base.RowLabel], records: dict[str, StepView]
 ) -> list[base.Scored]:
-    """resting_state_feature: each row against its paper's not-assessed view; no parts."""
+    """resting_state_feature: each row against its paper's one view; no parts."""
     out = []
     for r in labels:
         view = records.get(r.paper_id)

@@ -293,6 +293,15 @@ filter_relative_to_regression: members: before, after (nuisance regression), sim
 filter_applied_to: what was filtered when it is not the BOLD data itself (e.g. "the motion
   covariates"), the paper's words; missing when the BOLD data were filtered.
 
+## Resting state features (resting_state_features)
+D.3 asks, for a resting-state feature: the measure computed and its settings.
+resting_state_features: one entry per resting-state measure the study computes from the
+  preprocessed data (e.g. functional connectivity, ALFF, ReHo, graph measures), in the paper's
+  words. An empty list when the paper computes none.
+  measure = the measure, as the paper names it; band_hz = the frequency band the measure uses,
+  when stated, as "low-high"; reho_neighbourhood and reho_measure = for ReHo, the neighbourhood
+  and the measure, when stated; verbatim_quote = the sentence naming the measure, copied exactly.
+
 """
     + PREPROCESSING_RULES
     + _OUTPUT_STATUS
@@ -446,6 +455,17 @@ class SoftwareMentionResult(BaseModel):
     verbatim_quote: str
 
 
+class RestingStateFeatureResult(BaseModel):
+    """One resting-state measure as the model returns it (call T; the author's ruling of
+    2026-12-03, "Option 2, beside": kept beside the schema, in the record's own key)."""
+
+    measure: str
+    band_hz: str | None = None
+    reho_neighbourhood: str | None = None
+    reho_measure: str | None = None
+    verbatim_quote: str
+
+
 def _response_model(
     name: str, specs: tuple[CoverageFieldSpec, ...], extra: dict[str, Any] | None = None
 ) -> type[BaseModel]:
@@ -498,6 +518,7 @@ TemporalVolumeExtraction: type[BaseModel] = _response_model(
     {
         "step_order": (StepOrderResult | None, None),
         "step_order_parts": (list[StepOrderPartResult], Field(default_factory=list)),
+        "resting_state_features": (list[RestingStateFeatureResult], Field(default_factory=list)),
     },
 )
 SpatialExtraction: type[BaseModel] = _response_model(
@@ -522,6 +543,9 @@ class CoverageExtraction:
     step_order_spans: list[Any] = dataclasses.field(default_factory=list)
     #: 0.7.0 (DESIGN_applies_to.md §2): orders stated for one part of the work each
     step_order_parts: list[StepOrderPart] = dataclasses.field(default_factory=list)
+    #: 2026-12-03: the resting-state measures call T returned, as plain dicts for the record's
+    #: ``resting_state_features`` key (beside the schema, not in it)
+    resting_state: list[dict[str, Any]] = dataclasses.field(default_factory=list)
 
 
 def _call(
@@ -782,6 +806,33 @@ def _process_software(extraction: BaseModel, text: str, out: CoverageExtraction)
         )
 
 
+def _process_resting_state(extraction: BaseModel, text: str, out: CoverageExtraction) -> None:
+    """2026-12-03: each resting-state measure with its quote resolved through the one span path.
+    ``verified`` is False when the quote does not resolve or the measure is not in it; such an
+    entry is kept and shown unverified, never dropped. Duplicates by case-folded measure are
+    dropped."""
+    seen: set[str] = set()
+    for item in getattr(extraction, "resting_state_features", None) or []:
+        key = " ".join(item.measure.lower().split())
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        res = resolve_quote(item.verbatim_quote, text)
+        support = (
+            None if res.span is None else (item.verbatim_quote if res.repairs else res.span.text)
+        )
+        out.resting_state.append(
+            {
+                "measure": item.measure,
+                "band_hz": item.band_hz or None,
+                "reho_neighbourhood": item.reho_neighbourhood or None,
+                "reho_measure": item.reho_measure or None,
+                "verbatim_quote": item.verbatim_quote,
+                "verified": support is not None and free_text_supported(item.measure, support),
+            }
+        )
+
+
 #: The step kinds a paper's order may name: every kind the assembler emits.
 ORDERABLE_KINDS: tuple[str, ...] = (
     "nonsteadystate_removal",
@@ -965,6 +1016,7 @@ def extract_coverage(
     _process_software(spatial, parsed_paper.text, out)
     _process_step_order(temporal, parsed_paper.text, out)
     _process_step_order_parts(temporal, parsed_paper.text, out)
+    _process_resting_state(temporal, parsed_paper.text, out)
     _apply_not_performed(out)
     _apply_detrend_highest_order(
         out, model_read=_gave_member(temporal, CALL_T_SPECS, "nuisance_regression.detrend")
