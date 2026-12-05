@@ -65,3 +65,18 @@ def test_the_replacement_is_scoped_and_put_back() -> None:
     with second_reading():
         assert (ats.score_field, base.score_field, sf.score_field) == (score_field_whole_paper,) * 3
     assert (ats.score_field, base.score_field, sf.score_field) == before
+
+
+def test_software_names_pair_by_the_second_pairing_inside_the_reading() -> None:
+    import preproc_rows_scoring_v2 as v2
+    from posthoc_whole_paper_answer import PINNED_SAME_PACKAGE, same_package_second
+
+    pairs = [("SPM", "SPM12"), ("Rex", "R package Rex"), ("ICA-FIX", "ICA-FIX denoised release")]
+    for a, b in pairs:
+        assert not PINNED_SAME_PACKAGE(a, b)
+        assert same_package_second(a, b)
+    assert not same_package_second("FSL", "AFNI")
+    assert v2.same_package is PINNED_SAME_PACKAGE
+    with second_reading():
+        assert v2.same_package is same_package_second
+    assert v2.same_package is PINNED_SAME_PACKAGE

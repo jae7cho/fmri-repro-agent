@@ -14,8 +14,16 @@ it is scored against each dataset row by the scorer's own test for that row (sta
 as stated). A dataset where the paper did something else then disagrees. Everything else is the
 pinned scoring: a label "all" row, a record with parts of its own, and every value comparison.
 
+**software names** (added 2026-12-05, the author: "Look at software names", "Yes, build both"):
+a label package is also paired with a record package when the second pairing of 2026-11-29 reads
+them as one package (``posthoc_software_pairing.how_paired``: the tool table, or one name a
+whole-word phrase of the other), inside the pinned scorer's own one-to-one pairing. Until then that
+pairing was listed for review only, and the second reading counted those packages missed. A package
+paired this way is scored by the pinned scorer's own state and values.
+
 The pinned scorers are imported and run in this process, each with ``score_field`` replaced by
-:func:`score_field_whole_paper`; no pinned file is changed. The reports are written as
+:func:`score_field_whole_paper` and the software scorer's ``same_package`` by
+:func:`same_package_second`; no pinned file is changed. The reports are written as
 ``score_arms.py`` writes them (``<out>/<arm>/<scorer>.md``), so ``tally_scores.py`` and
 ``row_breakdown.py`` read them unchanged. The held-out rule is the scorers' own.
 Counts only; no rates. No model calls.
@@ -39,10 +47,13 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 sys.path.insert(0, str(HERE))
 
+import preproc_rows_scoring_v2 as _v2  # noqa: E402
+
 from extractor_mvp import applies_to_scoring as ats  # noqa: E402
 
-#: the pinned rule, kept before any replacement
+#: the pinned rules, kept before any replacement
 PINNED_SCORE_FIELD = ats.score_field
+PINNED_SAME_PACKAGE = _v2.same_package
 
 SCORERS = [
     "score_motion",
@@ -72,21 +83,33 @@ def score_field_whole_paper(
     return ats.FieldScore("correct" if ok else "wrong", classes, [], [0] * n, ["all"] * n)
 
 
+def same_package_second(a: str, b: str) -> bool:
+    """The pinned ``same_package``, or the second pairing's test (the tool table, or one name a
+    whole-word phrase of the other)."""
+    from posthoc_software_pairing import how_paired
+
+    return PINNED_SAME_PACKAGE(a, b) or how_paired(a, b) is not None
+
+
 @contextlib.contextmanager
 def second_reading() -> Iterator[None]:
-    """``score_field`` replaced wherever the scorers read it, and put back afterwards."""
+    """``score_field`` replaced wherever the scorers read it, and the software scorer's
+    ``same_package``; both put back afterwards."""
     import preproc_rows_scoring as base
+    import preproc_rows_scoring_v2 as v2
     import score_smoothing_filtering as sf
 
     homes = (ats, base, sf)
     kept = [h.score_field for h in homes]
     for h in homes:
         h.score_field = score_field_whole_paper
+    v2.same_package = same_package_second
     try:
         yield
     finally:
         for h, f in zip(homes, kept, strict=True):
             h.score_field = f
+        v2.same_package = PINNED_SAME_PACKAGE
 
 
 def run_scorer(scorer: str, results_dir: Path) -> tuple[int, str]:
