@@ -6778,3 +6778,34 @@ Notes (gitignored): `extractor_mvp/results/fix14_resting_state_2026-12-03/`, wit
 mismatches sized by cause in `values/`.
 
 Commits here: `30c36db`, then this entry.
+
+## 2026-12-05 — software names paired in the second reading; a per-dataset test dropped
+
+- **Tried and dropped, nothing built:** who applied each step to each dataset, asked as one
+  question per paper (the author: "Yes, draft it", "Yes, run the test"). Sonnet 5.5 through
+  `claude -p` on marek_2022, greene_2022 and yang_2025, 3 calls, $0.37 at API prices; scored by
+  state against fix14's second-reading rows: of 68 dataset rows, 4 to agree and 7 from agree.
+  marek_2022's HCP steps came back "not stated" against labels of deferred; where the model said
+  the data provider applied a step (yang_2025, greene_2022), the labels read it reported or
+  partially reported. Notes: `extractor_mvp/results/fix15_dataset_steps_test_2026-12-05/`.
+- `266eb20` — `scripts/posthoc_whole_paper_answer.py`, on the author's words ("Look at software
+  names", "Yes, build both"): inside the second reading, the software scorer's `same_package`
+  also accepts the second pairing of 2026-11-29 (`posthoc_software_pairing.how_paired`: the tool
+  table, or one name a whole-word phrase of the other), which until then was listed for review
+  only. The pinned scorer is unchanged.
+  - Of fix14's 21 missed software rows, 12 were in the record under other words and 9 not
+    listed. The rule pairs 10 of the 12; dimitrova_2002's two stay missed.
+  - Re-scored fix14's records, no model calls; the built script's reports equal the simulation's.
+    Software 54 / 9 / 21 to 58 / 15 / 11; all cards 324 / 93 / 26 to 328 / 99 / 16. 4 to agree
+    (marek_2022 ABCD-BIDS, silchenko_2023 FSL and ICA-FIX, yang_2025 Rex); 6 now compared and
+    disagreeing (SPM in four papers and AFNI in yassa_2010 with no separate version in the record;
+    bassett_2011 MATLAB, with a version the label does not give).
+- **Not built:** a version fused into the name ("SPM12"). The prompt keeps it whole with no version
+  on purpose (`597e42e`; COBIDAS 4.3 gives SPM12 as a major-only version); the author, asked:
+  "Leave it".
+- **Checks:** extractor_mvp 2,723 passed (2 live skipped), root 375; pre-commit clean on the second
+  pass (ruff fixed the script on the first). No review agents, on the author's word of 2026-11-28.
+
+Notes (gitignored): `extractor_mvp/results/fix16_software_names_2026-12-05/`.
+
+Commits here: `266eb20`, then this entry.
