@@ -6809,3 +6809,38 @@ Commits here: `30c36db`, then this entry.
 Notes (gitignored): `extractor_mvp/results/fix16_software_names_2026-12-05/`.
 
 Commits here: `266eb20`, then this entry.
+
+## 2026-12-07 — a repeat draw (run-to-run noise); values judged by a model
+
+Committed under the author's override of the working-hours hook (ALLOW_WORKHOURS_COMMIT=1).
+
+- **Repeat draw, nothing committed for it** (the author: "Size a second draw", "Yes, run one").
+  Sonnet 5.5 through `claude -p`, worktree at `fca1cf1`, whose extraction code equals the fix14
+  draw's (same patch-id). 17 papers, 0 failed calls, $8.57 at API prices.
+  - Pinned 281 / 55 / 85 / 22 / 0 against 277 / 59 / 91 / 16 / 0; second reading
+    328 / 99 / 16 / 0 / 0 against 328 / 102 / 13 / 0 / 0.
+  - Row by row, of 426 label rows: 19 (pinned) and 23 (second reading) change agree, in both
+    directions; net -4 and 0. Over half are silchenko_2023 and greene_2022.
+  - So about 20 rows churn per draw; a net change of about 5 is noise. The resting-state card
+    (16 to 17 of 18) and software (58 to 60) held.
+  - Notes: `extractor_mvp/results/repeat_draw_2026-12-07/`.
+- `7ef5c44` — `scripts/posthoc_value_judge.py`, on the author's words ("Yes, size it", "Yes,
+  build it"). Not pre-registered. Every value the second reading scores "disagree" with a value
+  on both sides is judged "same", "partly" or "different" by Sonnet 5.5 through `claude -p`, one
+  call per paper; only "same" agrees. The judgements and reasons are stored in the arm's
+  `value_judgements.json`, and the column reads that file alone. The pinned scorers and the
+  second reading are unchanged. Motion and smoothing/filtering values are not read, as in the
+  containment reading.
+  - Sized first (`results/value_judge_size_2026-12-07/`, 32 calls, $0.36): by eye, about 42 of
+    draw 1's 47 new "same" pairs right, about 5 generous.
+  - Built and run on both draws: values agree 54 to 134 (judged same 80, partly 59, different
+    30) and 55 to 141 (86, 69, 21). Against the sizing's judgements of the same pairs, "same"
+    differs on 5 and 12 pairs.
+- **Checks:** extractor_mvp 2,727 passed (2 live skipped), root 375; pre-commit clean on the second
+  pass (ruff format rewrapped the test on the first). No review agents, on the author's word of
+  2026-11-28.
+
+Notes (gitignored): `extractor_mvp/results/repeat_draw_2026-12-07/`,
+`extractor_mvp/results/value_judge_size_2026-12-07/`.
+
+Commits here: `7ef5c44`, then this entry.
