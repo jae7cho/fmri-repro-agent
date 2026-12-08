@@ -27,13 +27,30 @@ words read as described or undecided and the record's base pipeline is a package
 as that package named as the tool. The labels name the paper's package as the motion tool in such
 papers (li_2024, dimitrova_2002, yassa_2010, bakker_2012).
 
+**per dataset** (added 2026-12-07, the author: "let's first fix the multi dataset issue", "Yes,
+run the check", "Yes, model pairing"): a record with the per-dataset call's answer
+(``record["dataset_steps"]``, :mod:`extractor_mvp.dataset_steps`) naming two or more datasets. A
+label row whose part is not "all" is paired with the answer's datasets by a model, once, stored in
+``<arm dir>/dataset_pairs.json`` (``scripts/posthoc_dataset_pairs.py``); a part not in that file
+is read as before. For a paired row, on the step cards, the gradient and registration cards and
+smoothing/filtering (not motion, software or resting-state features):
+- a step the paper describes for the dataset (the study or the data provider applied it) keeps the
+  row as the reading above scores it;
+- a step the paper says was not applied reads stated_not_performed;
+- a step the paper does not state reads deferred when the dataset came preprocessed (some step
+  answered data provider, or none answered study), else not_reported.
+A row of several datasets takes this only when they read alike. Tested on stored answers first
+(``results/fix15_dataset_steps_test_2026-12-05/setup/simulate2.py``: on marek_2022, greene_2022
+and yang_2025, 18 rows to agree and 5 from agree on both draws).
+
 The pinned scorers are imported and run in this process, each with ``score_field`` replaced by
 :func:`score_field_whole_paper`, the software scorer's ``same_package`` by
-:func:`same_package_second`, and the motion scorer's ``record_method`` by
-:func:`record_method_second`; no pinned file is changed. The reports are written as
+:func:`same_package_second`, the motion scorer's ``record_method`` by :func:`record_method_second`,
+and the three ``score`` functions wrapped by :func:`with_dataset_states`; no pinned file is
+changed. The reports are written as
 ``score_arms.py`` writes them (``<out>/<arm>/<scorer>.md``), so ``tally_scores.py`` and
 ``row_breakdown.py`` read them unchanged. The held-out rule is the scorers' own.
-Counts only; no rates. No model calls.
+Counts only; no rates. No model calls (the pairing is read from its store).
 
 Usage:
     uv run --with openpyxl python scripts/posthoc_whole_paper_answer.py --arm NAME=DIR --out OUT_DIR
@@ -45,6 +62,7 @@ import argparse
 import contextlib
 import importlib
 import io
+import json
 import sys
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -116,18 +134,102 @@ def record_method_second(record: dict[str, Any]) -> Any:
     return _motion.MotionRecord("named_tool", str(name))
 
 
+#: the per-dataset pairing store in each arm's directory
+PAIRS_STORE = "dataset_pairs.json"
+#: the label sheets whose rows the per-dataset answer reads, and the answer's step for each
+DATASET_STEP = {"Smoothing": "smoothing", "Filtering": "filtering"}
+NOT_BY_DATASET = frozenset({"software", "resting_state_feature", "motion"})
+#: the arm being scored (set by :func:`run_scorer`) and the (paper, part) pairs its store lacks
+ARM: dict[str, Any] = {"dir": None, "needed": set()}
+
+
+def load_pairs(results_dir: Path) -> dict[str, list[str]]:
+    f = results_dir / PAIRS_STORE
+    return json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+
+
+def pair_key(paper: str, part: str) -> str:
+    return f"{paper}|{part}"
+
+
+def answered_datasets(record: dict[str, Any]) -> list[dict[str, Any]]:
+    found = record.get("dataset_steps") or {}
+    return list(found.get("datasets") or []) if found.get("status") == "ok" else []
+
+
+def dataset_state(datasets: list[dict[str, Any]], names: list[str], step: str) -> str | None:
+    """The state the per-dataset answer gives the row's datasets for ``step``; None where the row
+    keeps the reading's own (a step the paper describes, datasets that read differently, a name
+    the answer does not hold)."""
+    states = set()
+    for name in names:
+        d = next((x for x in datasets if x.get("dataset") == name), None)
+        if d is None:
+            return None
+        whos = [s.get("who") for s in d.get("steps") or []]
+        who = next((s.get("who") for s in d.get("steps") or [] if s.get("step") == step), None)
+        if who in ("study", "data_provider"):
+            return None
+        if who == "not_done":
+            states.add("stated_not_performed")
+            continue
+        provided = "data_provider" in whos or "study" not in whos
+        states.add("deferred" if provided else "not_reported")
+    return states.pop() if len(states) == 1 else None
+
+
+def with_dataset_states(score_fn: Callable[..., list[Any]]) -> Callable[..., list[Any]]:
+    """``score_fn``, then each paired dataset row's state from the per-dataset answer."""
+
+    def wrapped(labels: Any, records: Any) -> list[Any]:
+        results = score_fn(labels, records)
+        d = ARM["dir"]
+        if d is None:
+            return results
+        pairs = load_pairs(d)
+        cache: dict[str, list[dict[str, Any]]] = {}
+        for s in results:
+            row = s.row
+            if row.sheet in NOT_BY_DATASET or ats.is_all(row.applies_to):
+                continue
+            if row.paper_id not in cache:
+                f = d / "papers" / f"{row.paper_id}.json"
+                cache[row.paper_id] = (
+                    answered_datasets(json.loads(f.read_text())) if f.is_file() else []
+                )
+            datasets = cache[row.paper_id]
+            if len(datasets) < 2:
+                continue
+            key = pair_key(row.paper_id, row.applies_to)
+            if key not in pairs:
+                ARM["needed"].add((row.paper_id, row.applies_to))
+                continue
+            state = dataset_state(datasets, pairs[key], DATASET_STEP.get(row.sheet, row.sheet))
+            if state is not None:
+                s.outcome, s.record_state = "scored", state
+        return results
+
+    wrapped.__wrapped__ = score_fn  # type: ignore[attr-defined]
+    return wrapped
+
+
 @contextlib.contextmanager
 def second_reading() -> Iterator[None]:
     """``score_field`` replaced wherever the scorers read it, the software scorer's
-    ``same_package`` and the motion scorer's ``record_method``; all put back afterwards."""
+    ``same_package``, the motion scorer's ``record_method`` and the three ``score`` functions
+    wrapped; all put back afterwards."""
     import preproc_rows_scoring as base
     import preproc_rows_scoring_v2 as v2
     import score_smoothing_filtering as sf
 
     homes = (ats, base, sf)
     kept = [h.score_field for h in homes]
+    scorers = (base, v2, sf)
+    kept_score = [m.score for m in scorers]
     for h in homes:
         h.score_field = score_field_whole_paper
+    for m in scorers:
+        m.score = with_dataset_states(m.score)
     v2.same_package = same_package_second
     _motion.record_method = record_method_second
     try:
@@ -135,13 +237,17 @@ def second_reading() -> Iterator[None]:
     finally:
         for h, f in zip(homes, kept, strict=True):
             h.score_field = f
+        for m, f in zip(scorers, kept_score, strict=True):
+            m.score = f
         v2.same_package = PINNED_SAME_PACKAGE
         _motion.record_method = PINNED_RECORD_METHOD
+        ARM["dir"] = None
 
 
 def run_scorer(scorer: str, results_dir: Path) -> tuple[int, str]:
     """One pinned scorer's report on ``results_dir``, as its command line prints it."""
     mod = importlib.import_module(scorer)
+    ARM["dir"] = results_dir
     buf, err = io.StringIO(), io.StringIO()
     with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(err):
         if scorer.startswith("score_rows_"):
@@ -169,6 +275,11 @@ def main(argv: list[str] | None = None) -> int:
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_text(text)
                 failed += bool(code)
+    if ARM["needed"]:
+        print(
+            f"{len(ARM['needed'])} dataset parts not yet paired (read as before); "
+            "run scripts/posthoc_dataset_pairs.py --ask"
+        )
     print(f"{len(SCORERS)} scorers x {len(args.arm)} arms, second reading; {failed} failed")
     return 1 if failed else 0
 

@@ -112,3 +112,86 @@ def test_a_described_motion_method_is_read_as_the_named_package_inside_the_readi
     with second_reading():
         assert score_motion.record_method is record_method_second
     assert score_motion.record_method is PINNED_RECORD_METHOD
+
+
+def _ds(name: str, **whos: str) -> dict[str, object]:
+    return {"dataset": name, "steps": [{"step": k, "who": v} for k, v in whos.items()]}
+
+
+def test_a_dataset_row_reads_its_state_from_the_per_dataset_answer() -> None:
+    from posthoc_whole_paper_answer import dataset_state
+
+    released = _ds("HCP", motion="data_provider", despike="not_stated", scrub="not_done")
+    own = _ds("Yale", motion="study", despike="not_stated")
+    silent = _ds("UKB", despike="not_stated")  # no step by the study: came preprocessed
+    both = [released, own, silent]
+    assert dataset_state(both, ["HCP"], "motion") is None  # described: keeps the reading's
+    assert dataset_state(both, ["Yale"], "motion") is None
+    assert dataset_state(both, ["HCP"], "despike") == "deferred"
+    assert dataset_state(both, ["UKB"], "despike") == "deferred"
+    assert dataset_state(both, ["Yale"], "despike") == "not_reported"
+    assert dataset_state(both, ["HCP"], "scrub") == "stated_not_performed"
+    assert dataset_state(both, ["HCP", "UKB"], "despike") == "deferred"
+    assert dataset_state(both, ["HCP", "Yale"], "despike") is None  # they read differently
+    assert dataset_state(both, ["elsewhere"], "despike") is None
+
+
+def test_the_wrapper_sets_paired_dataset_rows_and_lists_unpaired_parts(tmp_path: Path) -> None:
+    import json
+    from dataclasses import dataclass, field
+
+    import posthoc_whole_paper_answer as pw
+
+    @dataclass
+    class Row:
+        sheet: str
+        paper_id: str
+        applies_to: str
+
+    @dataclass
+    class Scored:
+        row: Row
+        outcome: str
+        record_state: str | None = None
+        values: dict[str, str] = field(default_factory=dict)
+
+    (tmp_path / "papers").mkdir()
+    record = {
+        "dataset_steps": {
+            "status": "ok",
+            "datasets": [_ds("HCP release", despike="not_stated", motion="data_provider"),
+                         _ds("Yale data", despike="not_stated", motion="study")],
+        }
+    }  # fmt: skip
+    (tmp_path / "papers" / "p.json").write_text(json.dumps(record))
+    (tmp_path / pw.PAIRS_STORE).write_text(json.dumps({"p|HCP": ["HCP release"]}))
+    rows = [
+        Scored(Row("despike", "p", "HCP"), "missed"),
+        Scored(Row("despike", "p", "Yale"), "scored", "reported"),
+        Scored(Row("despike", "p", "all"), "scored", "reported"),
+        Scored(Row("motion", "p", "HCP"), "scored", "named_tool"),
+    ]
+    wrapped = pw.with_dataset_states(lambda labels, records: rows)
+    pw.ARM.update(dir=None, needed=set())
+    assert [s.outcome for s in wrapped([], {})] == ["missed", "scored", "scored", "scored"]
+    pw.ARM["dir"] = tmp_path
+    try:
+        out = wrapped([], {})
+    finally:
+        pw.ARM.update(dir=None)
+    assert (out[0].outcome, out[0].record_state) == ("scored", "deferred")
+    assert out[1].record_state == "reported"  # not paired yet: as before, and listed
+    assert pw.ARM["needed"] == {("p", "Yale")}
+    assert out[2].record_state == "reported" and out[3].record_state == "named_tool"
+    pw.ARM["needed"] = set()
+
+
+def test_the_three_score_functions_are_wrapped_inside_the_reading_only() -> None:
+    import preproc_rows_scoring as base
+    import preproc_rows_scoring_v2 as v2
+    import score_smoothing_filtering as sf
+
+    before = (base.score, v2.score, sf.score)
+    with second_reading():
+        assert all(m.score.__wrapped__ is f for m, f in zip((base, v2, sf), before, strict=True))
+    assert (base.score, v2.score, sf.score) == before

@@ -14,7 +14,9 @@ is that harness, moved into the package and retired from the scratchpad.
    for paper targets, against ``corpus_dirs`` (a supplement is read with the paper, fix 4);
 3. call R (:func:`citation_hop.extract_data_release`) on the paper;
 4. the KB software scan and its one question per mention (:mod:`software_scan`);
-5. the report, rendered with the hop section.
+5. the resolution call (:mod:`resolution_call`, 2026-11-09) and, since 2026-12-07, the per-dataset
+   call (:mod:`dataset_steps`) on the paper with its supplement;
+6. the report, rendered with the hop section.
 
 Every attempt of every call is one entry of ``calls`` (:class:`citation_hop.CallMeter`): its label,
 attempt number within the label, wall time, tokens, cost, finish reason and parse error. A retry is
@@ -241,6 +243,9 @@ def run_paper(
     # 2026-11-09 (the author's item 1): the resolution call, after the software scan and call R, with
     # their answers as inputs; replaces the lookup-based motion inference
     apply_resolution(record, prep, citing_text, model, client=meter.client(), meter=meter)
+    # 2026-12-07 (the author: "let's first fix the multi dataset issue"): who applied each step, per
+    # dataset, over the paper and its supplement; beside the schema, in the record's own key
+    record["dataset_steps"] = dataset_steps_for(pdf, citing_text, model, meter=meter)
     report: str | None
     try:
         report = render_record(record)
@@ -299,6 +304,22 @@ def apply_resolution(
     return resolution
 
 
+def dataset_steps_for(pdf: Path, citing_text: str, model: str, *, meter: Any) -> dict[str, Any]:
+    """The per-dataset call (``dataset_steps``) on the paper's text with its supplement, as the
+    extraction reads them. Never raises."""
+    from extractor_mvp.batch import load_supplement, supplement_marker
+    from extractor_mvp.dataset_steps import run_dataset_steps
+
+    text = citing_text
+    try:
+        supp, supp_text = load_supplement(pdf)
+    except Exception:  # a supplement that cannot be read leaves the paper's own text
+        supp, supp_text = {}, ""
+    if supp_text:
+        text += supplement_marker(Path(str(supp.get("path"))).name) + supp_text
+    return run_dataset_steps(text, model, client=meter.client(), meter=meter)
+
+
 def render_record(record: dict[str, Any]) -> str:
     """The report from a stored full record (no model call): the first hop's record and, when
     present, the hop section's inputs. ``scripts/rerender_reports.py`` renders the same way."""
@@ -331,7 +352,9 @@ def render_record(record: dict[str, Any]) -> str:
     report: str = to_report(prep, source=record["paper_id"], methods_slice=methods, **extra)
     # 2026-11-09 (the author's request): the reconstructed preprocessing, appended after every
     # existing section so those sections render byte for byte as before
+    from extractor_mvp.dataset_steps import dataset_steps_block
     from extractor_mvp.pseudocode import report_block
     from extractor_mvp.render import resting_state_block
 
-    return report + resting_state_block(record) + report_block(record)
+    # 2026-12-07: the per-dataset answers go last, so every earlier section renders as before
+    return report + resting_state_block(record) + report_block(record) + dataset_steps_block(record)
