@@ -6874,3 +6874,44 @@ Notes (gitignored): `extractor_mvp/results/kb_fill_replay_2026-12-07/`,
 `extractor_mvp/results/motion_package_2026-12-07/`.
 
 Commits here: `8b2c418`, then this entry.
+
+---
+
+## 2026-12-08 — per-dataset steps: one call per paper, read by the second reading
+
+- `17d235b` — the multi-dataset rows (the author: "let's first fix the multi dataset issue",
+  "Yes, run the check", "Yes, model pairing"). Labels split some papers into one row per dataset;
+  the record answered each step once for the whole paper, and the scorer's name rule paired 0 of
+  11 dataset names.
+  - `full_report.run_paper` makes one more call after the resolution call
+    (`src/extractor_mvp/dataset_steps.py`, the prompt tested 2026-12-05): for each dataset and step,
+    who applied it (study, data provider, not done, not stated), with a quote checked against the
+    text. Stored as `record["dataset_steps"]`, beside the extracted fields, not in them; the report
+    lists it last when the paper has two or more datasets.
+  - Inside the second reading, a dataset row takes its state from that answer: described keeps the
+    reading's state; not done is stated_not_performed; not stated is deferred when the dataset came
+    preprocessed, else not_reported. A row for several datasets takes a state only when they agree.
+  - `scripts/posthoc_dataset_pairs.py`: a model pairs each label part with the answer's dataset
+    names, one call per paper, stored in `<arm>/dataset_pairs.json`. The second reading itself
+    makes no model calls.
+  - The pinned scorers are unchanged.
+- **Run:** only the new call, added to the stored records of both draws (fix14's and the repeat
+  draw's), claude -p Sonnet 5.5 medium; 34 calls, 0 failed, about $2.70. marek_2022, greene_2022
+  and yang_2025 answered 3 datasets each, every other paper 1. Quotes found: 158 of 160 and 156 of
+  158. Pairing: 18 label parts per draw, 6 calls, the same pairs in both draws, all read right.
+- **Scores:** second reading 333 / 94 / 16 to 347 / 82 / 14 (draw 1) and 332 / 98 / 13 to
+  346 / 86 / 11 (draw 2); 19 rows to agree and 5 from agree in both draws. Pinned rows and judged
+  values unchanged.
+  - The 5: marek_2022 HCP CompCor, despike and ICA and greene_2022 HCP smoothing (labels not
+    reported, read as deferred); marek_2022 ABCD and UKB non-steady-state removal (labels deferred,
+    read as not reported). Adding the pipeline step table was sized on the test answers and lost
+    more than it won (net +12 against +13), so it is not in.
+- **Cost:** every paper now makes one extra call.
+- **Checks:** extractor_mvp 2,736 passed (2 live skipped), root 375; pre-commit clean on the second
+  pass (ruff format rewrote 5 files on the first). No review agents.
+
+Notes (gitignored): `extractor_mvp/results/fix17_dataset_steps_2026-12-07/`.
+
+Committed under the author's override of the working-hours hook (ALLOW_WORKHOURS_COMMIT=1).
+
+Commits here: `17d235b`, then this entry.
