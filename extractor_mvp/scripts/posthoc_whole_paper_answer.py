@@ -21,9 +21,16 @@ whole-word phrase of the other), inside the pinned scorer's own one-to-one pairi
 pairing was listed for review only, and the second reading counted those packages missed. A package
 paired this way is scored by the pinned scorer's own state and values.
 
+**motion package** (added 2026-12-07, the author: "Build it anyway"): where the motion method's
+words read as described or undecided and the record's base pipeline is a package the paper names
+(extracted, and not a listed pipeline: SPM12, AFNI, FSL, not CONN or fMRIPrep), the method is read
+as that package named as the tool. The labels name the paper's package as the motion tool in such
+papers (li_2024, dimitrova_2002, yassa_2010, bakker_2012).
+
 The pinned scorers are imported and run in this process, each with ``score_field`` replaced by
-:func:`score_field_whole_paper` and the software scorer's ``same_package`` by
-:func:`same_package_second`; no pinned file is changed. The reports are written as
+:func:`score_field_whole_paper`, the software scorer's ``same_package`` by
+:func:`same_package_second`, and the motion scorer's ``record_method`` by
+:func:`record_method_second`; no pinned file is changed. The reports are written as
 ``score_arms.py`` writes them (``<out>/<arm>/<scorer>.md``), so ``tally_scores.py`` and
 ``row_breakdown.py`` read them unchanged. The held-out rule is the scorers' own.
 Counts only; no rates. No model calls.
@@ -48,12 +55,14 @@ sys.path.insert(0, str(HERE.parent / "src"))
 sys.path.insert(0, str(HERE))
 
 import preproc_rows_scoring_v2 as _v2  # noqa: E402
+import score_motion as _motion  # noqa: E402
 
 from extractor_mvp import applies_to_scoring as ats  # noqa: E402
 
 #: the pinned rules, kept before any replacement
 PINNED_SCORE_FIELD = ats.score_field
 PINNED_SAME_PACKAGE = _v2.same_package
+PINNED_RECORD_METHOD = _motion.record_method
 
 SCORERS = [
     "score_motion",
@@ -91,10 +100,26 @@ def same_package_second(a: str, b: str) -> bool:
     return PINNED_SAME_PACKAGE(a, b) or how_paired(a, b) is not None
 
 
+def record_method_second(record: dict[str, Any]) -> Any:
+    """The pinned ``record_method``; a method only described, or undecided, is read as the package
+    the record's base pipeline names, when that is a package and not a listed pipeline."""
+    from extractor_mvp.pipeline_steps import pipelines_named
+
+    rec = PINNED_RECORD_METHOD(record)
+    if rec.state not in ("described_only", "undecided"):
+        return rec
+    base = record.get("extraction_json", record)["preprocessing"].get("base_pipeline")
+    ext = (base.get("extraction") or {}) if isinstance(base, dict) else {}
+    name = (ext.get("value") or {}).get("name") if ext.get("status") == "EXTRACTED" else None
+    if not name or pipelines_named(name):
+        return rec
+    return _motion.MotionRecord("named_tool", str(name))
+
+
 @contextlib.contextmanager
 def second_reading() -> Iterator[None]:
-    """``score_field`` replaced wherever the scorers read it, and the software scorer's
-    ``same_package``; both put back afterwards."""
+    """``score_field`` replaced wherever the scorers read it, the software scorer's
+    ``same_package`` and the motion scorer's ``record_method``; all put back afterwards."""
     import preproc_rows_scoring as base
     import preproc_rows_scoring_v2 as v2
     import score_smoothing_filtering as sf
@@ -104,12 +129,14 @@ def second_reading() -> Iterator[None]:
     for h in homes:
         h.score_field = score_field_whole_paper
     v2.same_package = same_package_second
+    _motion.record_method = record_method_second
     try:
         yield
     finally:
         for h, f in zip(homes, kept, strict=True):
             h.score_field = f
         v2.same_package = PINNED_SAME_PACKAGE
+        _motion.record_method = PINNED_RECORD_METHOD
 
 
 def run_scorer(scorer: str, results_dir: Path) -> tuple[int, str]:

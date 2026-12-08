@@ -80,3 +80,35 @@ def test_software_names_pair_by_the_second_pairing_inside_the_reading() -> None:
     with second_reading():
         assert v2.same_package is same_package_second
     assert v2.same_package is PINNED_SAME_PACKAGE
+
+
+def _motion_record(words: str, base: str | None) -> dict[str, object]:
+    method = {"extraction": {"status": "EXTRACTED", "value": {"verbatim": words}}}
+    pipeline = {"extraction": {"status": "EXTRACTED", "value": {"name": base}}} if base else {}
+    return {
+        "preprocessing": {
+            "base_pipeline": pipeline,
+            "steps": [{"kind": "motion_correction", "method": method}],
+        }
+    }
+
+
+def test_a_described_motion_method_is_read_as_the_named_package_inside_the_reading() -> None:
+    import score_motion
+    from posthoc_whole_paper_answer import PINNED_RECORD_METHOD, record_method_second
+
+    described = _motion_record("realignment", "SPM12")
+    assert PINNED_RECORD_METHOD(described).state == "described_only"
+    rec = record_method_second(described)
+    assert (rec.state, rec.value) == ("named_tool", "SPM12")
+    # a listed pipeline is not a package; no base pipeline reads as before
+    assert record_method_second(_motion_record("realignment", "CONN toolbox")).state == (
+        "described_only"
+    )
+    assert record_method_second(_motion_record("realignment", None)).state == "described_only"
+    # a named tool keeps its own words
+    assert record_method_second(_motion_record("MCFLIRT", "FSL")).value == "MCFLIRT"
+    assert score_motion.record_method is PINNED_RECORD_METHOD
+    with second_reading():
+        assert score_motion.record_method is record_method_second
+    assert score_motion.record_method is PINNED_RECORD_METHOD
