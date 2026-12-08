@@ -6844,3 +6844,33 @@ Notes (gitignored): `extractor_mvp/results/repeat_draw_2026-12-07/`,
 `extractor_mvp/results/value_judge_size_2026-12-07/`.
 
 Commits here: `7ef5c44`, then this entry.
+
+## 2026-12-07 (2) — KB defaults on pipeline steps (dropped); motion read as the named package
+
+- **KB defaults on steps the base pipeline performs, dropped** (the author: "Infer from the KB",
+  "Build smaller part one", then "Drop it"). Fields missing from the paper in a step its base
+  pipeline performs were filled from the KB, and the second reading compared the inferred values.
+  Replayed on the stored records of both draws, no model calls: 5 and 7 fields filled; values
+  judged agree 134 to 137 and 141 to 144; 1 and 2 new wrong values (intensity correction target:
+  the KB's bias field, the labels' fMRI series). An HCP `coregistration.method` KB entry was tried
+  and taken back: fix 3 (2026-11-05) left it out on purpose (FLIRT-BBR, then bbregister). Most
+  values these rows lack depend on the acquisition or the data release, not the pipeline. Nothing
+  committed in either repository. Notes: `extractor_mvp/results/kb_fill_replay_2026-12-07/`.
+- `8b2c418` — motion in the second reading (the author: "Yes, size motion", "Yes, check labels",
+  "Build it anyway"). Sized first: of motion's 11 disagreeing rows, 6 were papers that name a
+  package and only describe the operation; the labels give that package as the tool in 4 of them
+  (li_2024, dimitrova_2002, yassa_2010, bakker_2012). Inside the second reading, a method read as
+  described or undecided is read as named_tool with the record's base pipeline as the tool, when
+  that is extracted and is a package, not a listed pipeline (CONN is left out: schwartz_2018's
+  label says described). The pinned motion scorer is unchanged.
+  - Motion 6 / 11 to 11 / 6 (fix14 records) and 5 / 12 to 9 / 8 (the repeat draw); all cards
+    328 / 99 / 16 to 333 / 94 / 16 and 328 / 102 / 13 to 332 / 98 / 13. No row lost.
+  - bassett_2011 moves too (base FSL; the label's tool is MCFLIRT, so its tool disagrees).
+    yassa_2010's draw-2 method is VARIED and does not move.
+- **Checks:** extractor_mvp 2,728 passed (2 live skipped), root 375; pre-commit clean on the second
+  pass (ruff format rewrapped the test on the first). No review agents.
+
+Notes (gitignored): `extractor_mvp/results/kb_fill_replay_2026-12-07/`,
+`extractor_mvp/results/motion_package_2026-12-07/`.
+
+Commits here: `8b2c418`, then this entry.
