@@ -6915,3 +6915,49 @@ Notes (gitignored): `extractor_mvp/results/fix17_dataset_steps_2026-12-07/`.
 Committed under the author's override of the working-hours hook (ALLOW_WORKHOURS_COMMIT=1).
 
 Commits here: `17d235b`, then this entry.
+
+---
+
+## 2026-12-08 (2) — gradient row and per-dataset values sized (not built); schema 0.8.1 and four prompt fixes
+
+- **Sized and not built** (the author: "okay next", "Yes, size them", "Yes, test them").
+  - Gradient distortion row: two of its four wrongly credited rows per draw already moved with the
+    per-dataset call (marek_2022 HCP, yang_2025 EFNY). Taking the state from the per-dataset answer
+    on every paper: 2 gained and 1 lost (draw 1), 3 and 1 (draw 2). Not built.
+  - The values judged "different" (30 and 21), by cause: another dataset's value on a dataset row
+    15 and 14, real reading errors 12 and 7 spread over about 9 causes, the intensity target's
+    meaning 3 and 0.
+  - Per-dataset values, tested on greene_2022, marek_2022 and yang_2025 (12 calls, about $0.60):
+    every "different" goes, but "same" drops 13 and 17 (a paper that says the other datasets were
+    done the same way gets no values for them); kept only where given, same +2 and +4. Not built.
+    Notes: `extractor_mvp/results/fix18_dataset_values_2026-12-08/`.
+- `4c414a4` — four fixes (the author: "k let's fix all the others", then all four choices).
+  - Schema 0.8.1, a pure re-stamp: ScrubRemediation gains regression (flagged volumes entered as
+    regressors, CONN's scrubbing); IntensityCorrectionTarget gains structural and functional, the
+    image corrected (the labels' meaning). The artifact members stay so stored documents are
+    valid, and are no longer offered (`coverage_fields.NOT_OFFERED`).
+  - "scrubbed" and "scrubbing" are no aliases of censor; the intensity target has no aliases. The
+    model reads the words.
+  - Call T and call S prompts, re-pinned with a dated vintage note: the scope puts the segmentation
+    of the structural image in scope whatever it feeds (tissue maps and volumes included); the
+    distortion method is how the distortion was corrected, its cause being the source.
+  - Run: worktree at ffda413 plus the tracked diff committed here (identical), Sonnet 5.5 through
+    claude -p, 17 papers x 2 draws, 0 failed calls, $8.83 and $8.82 API-equivalent.
+  - Values judged same on the seven fixed fields 19 to 23 and 20 to 23; different 14 to 7 and 7 to
+    9. hermans_2024 and yang_2025 HCP intensity target right in both draws; cattarinussi_2026 and
+    li_2024 tissue classes wrong to partly; scrub remediation right for schwartz_2018 and
+    achuthan_2023 in draw 1 only; glasser2016_nature's distortion method gone in draw 1 only.
+    glasser2016_nature and marek_2022 HCP intensity target still wrong (labels mean the fMRI series).
+  - All values judged agree 134 to 137 and 141 to 140. Second reading rows 347 to 345 and 346 to
+    343; pinned 281 to 272 and 277 to 269. Of the 27 pinned rows lost over both draws, 23 are on
+    papers or cards the fixes do not touch (silchenko_2023 8, software names 9, greene_2022 parts 3,
+    marek_2022 scrub parts 2, bakker_2012 1); the fixes' own: li_2024 segmentation in both draws
+    (record now reported, label partially reported, the method agrees), schwartz_2018 remediation
+    missing in draw 2; one gained (cattarinussi_2026 segmentation, draw 2).
+- **Checks:** extractor_mvp 2,740 passed (2 live skipped), root 376; pre-commit clean. No review
+  agents.
+
+Notes (gitignored): `extractor_mvp/results/fix18_dataset_values_2026-12-08/`,
+`extractor_mvp/results/fix19_four_fixes_2026-12-08/`.
+
+Commits here: `4c414a4`, then this entry.
