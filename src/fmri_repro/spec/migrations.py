@@ -377,6 +377,11 @@ def migrate_to_current(doc: dict[str, Any]) -> dict[str, Any]:
             for fid in _LISTED_IN_0_8_0.get(kind, ()):
                 _lift_to_list(step.get(fid))
 
+    # 0.8.0 -> 0.8.1 (PATCH, pure re-stamp -- NO doc transform; 2026-12-08, the author's choices
+    # "Scrub 'regression'" and "Intensity target = image"): ScrubRemediation gains regression, and
+    # IntensityCorrectionTarget gains structural and functional (the image corrected). The old
+    # target members stay, so every 0.8.0 document is valid unchanged.
+
     # The re-stamp hops and the transforms fall through to the single stamp write below;
     # migrator_version is f-string-generated from SCHEMA_VERSION.
     out["schema_version"] = SCHEMA_VERSION

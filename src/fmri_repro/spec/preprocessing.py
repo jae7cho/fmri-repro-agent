@@ -1072,7 +1072,10 @@ class Coregistration(BaseModel):
 
 
 # 6. IntensityCorrection — COBIDAS intensity correction
-IntensityCorrectionTarget = Literal["bias_field", "interleaved_slice"]
+# 0.8.1 (2026-12-08, the author: "Intensity target = image"): the target is the image corrected,
+# "structural" or "functional". The artifact members are kept so stored documents stay valid; the
+# prompt no longer offers them (the artifact is the method's and the row's, not the target's).
+IntensityCorrectionTarget = Literal["bias_field", "interleaved_slice", "structural", "functional"]
 IntensityCorrectionMethod = Literal["n4", "fast_bias", "other"]
 
 
@@ -1312,7 +1315,9 @@ class Despike(BaseModel):
 # signal (schwartz_2018: "> 3 standard deviations of average signal"). "bold_pct" is a percentage
 # BOLD change and had been forced onto it.
 ScrubCriterion = Literal["fd_power", "fd_jenkinson", "dvars", "bold_pct", "global_signal"]
-ScrubRemediation = Literal["censor", "interpolate"]
+# 0.8.1 (2026-12-08, the author: "Scrub 'regression'"): "regression", flagged volumes modelled by
+# their own regressors in the nuisance regression (CONN's scrubbing; achuthan_2023), not removed.
+ScrubRemediation = Literal["censor", "interpolate", "regression"]
 ScrubInterpolationMethod = Literal["spline", "spectral", "other"]
 # 2026-10-28: D.3 asks the censoring software/method; the tool field this class lacked.
 ScrubMethod = Literal["afni_3dtproject", "fsl_motion_outliers", "custom", "other"]
@@ -1613,7 +1618,7 @@ PreprocStep = Annotated[
 # ships (``to_json`` dumps it), so the version stamp lives here — not on the ad-hoc batch
 # wrapper (which detaches the moment the inner object is lifted out). StudySpec's pinned
 # ``schema_version`` is asserted equal to this by the current versioned root.
-SCHEMA_VERSION = "0.8.0"
+SCHEMA_VERSION = "0.8.1"
 
 
 class MigrationInfo(BaseModel):
@@ -1677,7 +1682,7 @@ class Preprocessing(BaseModel):
         :class:`ReplicationSpec` level.
     """
 
-    schema_version: Literal["0.8.0"] = "0.8.0"
+    schema_version: Literal["0.8.1"] = "0.8.1"
     written_under: str | None = None  # None on input -> normalized to schema_version below
     written_under_inferred: bool = False
     migration: MigrationInfo | None = None

@@ -257,7 +257,14 @@ _PINNED = {
     #: study computes, its band and ReHo settings), stored beside the schema in the record's own
     #: key. Drawn that day on Sonnet 5.5, 17 papers (results/fix14_resting_state_2026-12-03).
     #: Superseded value was 7d6006037a8f9dad6f812638af34a16c04efc938b4a8dcd4e786f289fa05fd5a.
-    "TEMPORAL_VOLUME_PROMPT": "32cefd4ee1295607e9a906b4037317ae7cb8e5716ca02f9c5ad837fe78fbe485",
+    #: UPDATED 2026-12-08 (the author's choices "Scrub 'regression'", "Intensity target = image",
+    #: "Segmentation scope" and "Distortion method"; a vintage event, deliberate): the SCOPE
+    #: paragraph puts the segmentation of the structural image in scope whatever it feeds (tissue
+    #: maps or volumes included); scrub_remediation lists regression; intensity_correction_target
+    #: is the image corrected (structural, functional); distortion_method is how the distortion was
+    #: corrected, its cause being distortion_source. Drawn that day on Sonnet 5.5 on the touched
+    #: papers (results/fix19_four_fixes_2026-12-08). Superseded value was 32cefd4ee1295607e9a906b4037317ae7cb8e5716ca02f9c5ad837fe78fbe485.
+    "TEMPORAL_VOLUME_PROMPT": "90e8f0cf0e42751b5c5980fb041dd1c479ab7d8787044e457d9528ad9e277100",
     #: UPDATED 2026-10-28, the author's item 4: coregistration method = the tool, cost_function =
     #: bbr | mutual_information | correlation_ratio | other. Superseded SPATIAL_PROMPT value (item 2):
     #: 95189d772ff6dbe3e547a1cff69941adf4a4f084aaab75f11b4d6d9648b42b80.
@@ -324,7 +331,14 @@ _PINNED = {
     #: whatever it was used for (it excluded statistics, analysis, structural-only and stimulus
     #: software). Drawn that day on Sonnet 5.5, 17 papers (results/fix13_all_software_2026-12-03).
     #: Superseded value was c086d882751c833cb05dd7af7394793151efb01abe06bba73496ca772c249bd8.
-    "SPATIAL_PROMPT": "f3b6e72a13b3ade0d768ced986c73dcf35b3efbd439a8de8e8e640ebfa1e7ec4",
+    #: UPDATED 2026-12-08 (the author's choices "Scrub 'regression'", "Intensity target = image",
+    #: "Segmentation scope" and "Distortion method"; a vintage event, deliberate): the SCOPE
+    #: paragraph puts the segmentation of the structural image in scope whatever it feeds (tissue
+    #: maps or volumes included); scrub_remediation lists regression; intensity_correction_target
+    #: is the image corrected (structural, functional); distortion_method is how the distortion was
+    #: corrected, its cause being distortion_source. Drawn that day on Sonnet 5.5 on the touched
+    #: papers (results/fix19_four_fixes_2026-12-08). Superseded value was f3b6e72a13b3ade0d768ced986c73dcf35b3efbd439a8de8e8e640ebfa1e7ec4.
+    "SPATIAL_PROMPT": "f7a3dabde8aee4476c5375fa41c7cbe8c737ddbcd03456220c44ec1256f7a1c4",
     #: The checking pass, pinned 2026-10-29 at its first build (DESIGN_report_v2.md §3, ratified that
     #: day). Its first run is the vintage coverage_v3; a change is a dated vintage event.
     #: UPDATED 2026-11-02, the author's item 2: the checking pass returns `unplaced` (preprocessing statements no field captured, each with its sentence and its D.3 row or "no row"; never changes a field); its scope paragraph and software question restated to the SCOPE rule of the same day (structural steps that feed the fMRI analysis in). First drawn as coverage_v4. Superseded VERIFIER_PROMPT value:

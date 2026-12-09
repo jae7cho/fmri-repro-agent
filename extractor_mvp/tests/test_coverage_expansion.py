@@ -1232,7 +1232,8 @@ def test_both_coverage_prompts_carry_the_scope_rule() -> None:
         assert '"For structural images, method used to extract gray, white, CSF' in scope
         for inside in (
             "brain extraction;",
-            "segmentation used for masks or nuisance regressors",
+            # 2026-12-08 ("Segmentation scope"): whatever the segmentation feeds.
+            "segmentation of the structural image, whatever it feeds",
             "bias-field (intensity inhomogeneity) correction",
             "the structural image as the target of the\nfunctional data's registration",
         ):

@@ -1,7 +1,7 @@
-"""Versioned root for the ReplicationSpec — the single live ``StudySpec`` root (currently stamps 0.8.0).
+"""Versioned root for the ReplicationSpec — the single live ``StudySpec`` root (currently stamps 0.8.1).
 
 This module is the sole live root. The additive bumps and the structural ones are applied IN PLACE
-(:mod:`fmri_repro.spec.migrations` lists every hop, through 0.7.4 -> 0.8.0, which is structural), the
+(:mod:`fmri_repro.spec.migrations` lists every hop, through 0.8.0 -> 0.8.1), the
 module keeping its name and its ``Literal`` being bumped, rather than forking a ``v0_4_1.py`` /
 ``v0_5_0.py``. The first two hops, as examples of each kind:
 
@@ -43,7 +43,7 @@ from fmri_repro.spec.core import ReplicationSpec, RunMeta, StudyAnalysis
 
 
 class StudySpec(BaseModel):
-    schema_version: Literal["0.8.0"] = "0.8.0"
+    schema_version: Literal["0.8.1"] = "0.8.1"
     run: RunMeta
     specs: list[ReplicationSpec] = Field(min_length=1)
     study_analysis: StudyAnalysis | None = None

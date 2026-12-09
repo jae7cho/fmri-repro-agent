@@ -735,7 +735,7 @@ def test_a_record_written_under_0_7_4_shows_its_threshold_as_it_did() -> None:
     """A stored record holds the one number. Read through the migration it is a one-item list, and
     every surface shows the same text the number gave."""
     doc = json.loads(render.to_json(_run("0.5")))
-    assert doc["schema_version"] == SCHEMA_VERSION == "0.8.0"
+    assert doc["schema_version"] == SCHEMA_VERSION == "0.8.1"
     scrub = next(s for s in doc["steps"] if s["kind"] == "scrub")
     assert scrub["threshold"]["extraction"]["value"] == [0.5]
     # the same document as 0.7.4 wrote it
@@ -743,7 +743,7 @@ def test_a_record_written_under_0_7_4_shows_its_threshold_as_it_did() -> None:
     doc["written_under"] = "0.7.4"
     scrub["threshold"]["extraction"]["value"] = 0.5
     old = parse_any_version(doc)
-    assert old.written_under == "0.7.4" and old.schema_version == "0.8.0"
+    assert old.written_under == "0.7.4" and old.schema_version == "0.8.1"
     assert _threshold(old).extraction.value == [0.5]
     assert _row_text(old) == str(0.5) == "0.5"
     code = pseudocode.render_pseudocode({"preprocessing": doc})

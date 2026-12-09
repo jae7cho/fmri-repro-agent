@@ -191,17 +191,18 @@ SCRUB_CRITERION: dict[str, list[str]] = {
     "global_signal": [],
 }
 SCRUB_REMEDIATION: dict[str, list[str]] = {
+    # 0.8.1 (2026-12-08): "scrubbed" and "scrubbing" are no aliases. CONN's scrubbing enters each
+    # flagged volume as a regressor (schwartz_2018's label: regression); the model reads the word.
     "censor": [
         "censor",
         "censored",
         "censoring",
-        "scrubbed",
-        "scrubbing",
         "removed",
         "excluded",
         "discarded",
     ],
     "interpolate": ["interpolate", "interpolated", "interpolation"],
+    "regression": [],
 }
 SCRUB_INTERPOLATION: dict[str, list[str]] = {
     "spline": ["spline"],
@@ -936,23 +937,19 @@ DISTORTION_TOOL: dict[str, list[str]] = {
     "sdc_fieldmapless": ["SyN", "fieldmap-less"],
     "other": [],
 }
+#: Members a vocabulary keeps so that stored documents stay valid, which the prompt no longer offers
+#: (0.8.1, 2026-12-08: the intensity target is the image corrected, not the artifact).
+NOT_OFFERED: dict[str, tuple[str, ...]] = {
+    "intensity_correction_target": ("bias_field", "interleaved_slice"),
+}
 INTENSITY_TARGET: dict[str, list[str]] = {
-    "bias_field": [
-        "bias field",
-        "bias-field",
-        "intensity inhomogeneity",
-        "inhomogeneity",
-        "bias correction",
-        "intensity non-uniformity",
-        "nonuniformity",
-    ],
-    "interleaved_slice": [
-        "odd and even slice",
-        "odd/even",
-        "interleaved slice",
-        "slice intensity",
-        "odd-even",
-    ],
+    # 0.8.1 (2026-12-08, the author: "Intensity target = image"): the target is the image corrected.
+    # The artifact members are kept for stored documents and have no aliases; the new members have
+    # none either (the model reads the words).
+    "bias_field": [],
+    "interleaved_slice": [],
+    "structural": [],
+    "functional": [],
 }
 INTENSITY_METHOD: dict[str, list[str]] = {
     # D2c (2026-11-25, the author's ruling C10): "N3" is no alias of n4. N3 is another algorithm

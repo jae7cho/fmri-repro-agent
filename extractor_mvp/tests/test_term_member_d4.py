@@ -3471,9 +3471,8 @@ def test_every_field_line_names_exactly_the_members_of_its_field() -> None:
         for s in specs:
             line = _line(prompt, s.attr, attrs)
             if s.value_kind in ("term", "term_list"):
-                assert sorted(_members_named(line)) == sorted(typing.get_args(s.literal_type)), (
-                    s.attr
-                )
+                offered = set(typing.get_args(s.literal_type)) - set(cf.NOT_OFFERED.get(s.attr, ()))
+                assert sorted(_members_named(line)) == sorted(offered), s.attr
                 assert ("a list" in line) is (s.value_kind == "term_list"), s.attr
             else:
                 assert "members:" not in line, s.attr

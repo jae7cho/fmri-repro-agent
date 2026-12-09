@@ -1643,10 +1643,10 @@ def test_v0_3_0_step_invariant_fires_on_field_id_mismatch() -> None:
 
 
 def test_v0_3_0_version_and_frozen_predecessors() -> None:
-    # Predecessors are demoted to version constants; the 0.4.x line (currently 0.8.0) is the live root.
+    # Predecessors are demoted to version constants; the 0.4.x line (currently 0.8.1) is the live root.
     from fmri_repro.spec import v0_1_0, v0_2_0
 
-    assert CurrentStudySpec.model_fields["schema_version"].default == "0.8.0"
+    assert CurrentStudySpec.model_fields["schema_version"].default == "0.8.1"
     assert v0_1_0.SCHEMA_VERSION == "0.1.0"
     assert v0_2_0.SCHEMA_VERSION == "0.2.0"
 
@@ -1656,12 +1656,12 @@ def test_v0_3_0_native_preprocessing_stamp() -> None:
         applies_to=[_bold_ref()], base_pipeline=NotApplicable(), steps=[_brain_extraction()]
     )
     # A natively-written document: schema_version == written_under, no migration record.
-    assert prep.schema_version == "0.8.0"
-    assert prep.written_under == "0.8.0"
+    assert prep.schema_version == "0.8.1"
+    assert prep.written_under == "0.8.1"
     assert prep.written_under_inferred is False
     assert prep.migration is None
     # written_under survives a round-trip (normalized from None on input).
-    assert Preprocessing.model_validate_json(prep.model_dump_json()).written_under == "0.8.0"
+    assert Preprocessing.model_validate_json(prep.model_dump_json()).written_under == "0.8.1"
 
 
 def test_v0_3_0_migration_record_requires_divergent_written_under() -> None:
@@ -1669,7 +1669,7 @@ def test_v0_3_0_migration_record_requires_divergent_written_under() -> None:
     # (that is a native document, not a migrated one) -> rejected.
     with pytest.raises(ValidationError, match="written_under == schema_version"):
         Preprocessing(
-            written_under="0.8.0",
+            written_under="0.8.1",
             migration=pp_mod.MigrationInfo(migrated_from="0.2.0", migrator_version="x"),
             applies_to=[_bold_ref()],
             base_pipeline=NotApplicable(),
@@ -1860,3 +1860,18 @@ def test_a_kb_sourced_field_takes_an_inference_from_the_text_without_a_kb_source
     inferred["inference"]["status"] = "INFERRED_FROM_TEXT"
     step = Coregistration.model_validate(payload)
     assert step.transform.inference.status == "INFERRED_FROM_TEXT"
+
+
+# 0.8.1 (2026-12-08, the author: "Scrub 'regression'", "Intensity target = image")
+
+
+def test_0_8_1_adds_regression_and_the_image_targets_and_keeps_the_old_members() -> None:
+    import typing
+
+    assert set(typing.get_args(pp_mod.ScrubRemediation)) == {"censor", "interpolate", "regression"}
+    assert set(typing.get_args(pp_mod.IntensityCorrectionTarget)) == {
+        "bias_field",
+        "interleaved_slice",
+        "structural",
+        "functional",
+    }

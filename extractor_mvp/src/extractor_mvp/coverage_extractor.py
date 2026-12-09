@@ -104,10 +104,12 @@ particular step was performed.
 SCOPE: the preprocessing of the functional (BOLD)
 data, AND the structural steps that feed the fMRI analysis -- D.3 itself asks about structural
 images ("For structural images, method used to extract gray, white, CSF and other tissue
-classes"). IN scope: brain extraction; segmentation used for masks or nuisance regressors;
+classes"). IN scope: brain extraction; segmentation of the structural image, whatever it feeds
+(masks, nuisance regressors, tissue maps or volumes);
 bias-field (intensity inhomogeneity) correction; the structural image as the target of the
 functional data's registration. OUT of scope: structural-only analyses (morphometry -- cortical
-thickness, volumes, surface measures -- diffusion, tractography), and covariates of a first-level
+thickness, volumes, surface measures -- diffusion, tractography) except the segmentation that
+produced them, and covariates of a first-level
 statistical model (task regressors, motion or trend covariates entered in the GLM): those are
 analysis, not preprocessing, and do not fill nuisance regression or detrend. A sentence of this
 shape is one: "Each subject's GLM included the task conditions, the realignment parameters and
@@ -222,7 +224,8 @@ scrub_threshold: the threshold numbers the text states for the criteria, in the 
   gives them, separated by semicolons ("0.5" for "FD > 0.5 mm"; "0.5; 5" for "FD > 0.5 mm or
   DVARS > 5%"). Numbers only; the quote carries the units. A criterion the text gives no number
   for adds none.
-scrub_remediation: members: censor (volumes removed, scrubbed, excluded), interpolate.
+scrub_remediation: members: censor (volumes removed or excluded), interpolate, regression (each
+  flagged volume entered as its own regressor in the nuisance regression).
 scrub_interpolation_method: members: spline, spectral, other -- only when interpolated.
 
 ## Artifact and structured noise removal (ica_denoise, compcor, nuisance_regression)
@@ -388,7 +391,8 @@ distortion_performed: was any distortion correction applied (field-map based, fi
 distortion_source: a list -- a paper may correct both. members: susceptibility_fieldmap (a field
   map / phase difference / spin-echo pair), gradient_nonlinearity (gradient distortion),
   fieldmap_less (SyN-based or similar).
-distortion_method: the method FAMILY, a list. members: reverse_phase_encoding (reversed
+distortion_method: the method FAMILY, a list: how the distortion was corrected (what caused it is
+  distortion_source). members: reverse_phase_encoding (reversed
   phase-encoding / reversing polarity / opposite phase-encoding / blip-up/blip-down pairs),
   fieldmap (a field map / phase difference), gradient_nonlinearity_correction (correction for
   gradient nonlinearities), fieldmap_less (a correction that uses no field map), other. Never a
@@ -403,7 +407,8 @@ slice intensity differences attributable to interleaved EPI acquisition without 
 intensity_correction_performed: was a bias-field (intensity inhomogeneity) correction or an
   odd/even slice intensity correction applied? Grand-mean / intensity NORMALIZATION (scaling the
   time series to a target mean) is NOT this row -> missing.
-intensity_correction_target: members: bias_field, interleaved_slice.
+intensity_correction_target: the image corrected. members: structural (a T1w or other anatomical
+  image), functional (the BOLD / EPI series).
 intensity_correction_method: members: n4, fast_bias, other. A pipeline or package named for the
   whole analysis is NOT this field, unless the text says this step ran in it.
 
