@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import dataclasses
 import math
+import os
 import re
 import typing
 from dataclasses import dataclass
@@ -635,19 +636,28 @@ INSTRUCTOR_MODE = "tools"
 #: Model ids that reject every sampling parameter and a forced tool choice with a 400 (2026-11-14,
 #: for the one-paper model comparison): Claude Opus 5.5 and Claude Fable 5.2. Matched as a substring
 #: of the LiteLLM model id, so "bedrock/us.anthropic.claude-opus-5-5" matches. Every other model's
-#: request is unchanged.
-NO_SAMPLING_MODELS = ("claude-opus-5-5", "claude-fable-5-2")
+#: request is unchanged. Claude Sonnet 5.5 added 2026-12-08 (the freeze): it rejects non-default
+#: sampling values and a forced tool choice too, and is the model every run since 2026-12-01 used.
+NO_SAMPLING_MODELS = ("claude-opus-5-5", "claude-fable-5-2", "claude-sonnet-5-5")
+
+#: The effort these models are asked for (2026-12-08, the freeze): every run since 2026-11-28 used
+#: medium, set from outside the code until now. ``AESPA_EFFORT`` overrides it (low, medium, high,
+#: xhigh, max); LiteLLM sends it as ``output_config.effort``.
+DEFAULT_EFFORT = "medium"
 
 
 def adapt_request(kwargs: dict[str, Any]) -> dict[str, Any]:
     """The request as the model accepts it. For :data:`NO_SAMPLING_MODELS`: no ``temperature``, and a
     forced ``tool_choice`` (instructor's tool-calling mode names its one tool) becomes ``"auto"``, so
-    the model may answer without the tool and instructor's reask counts it as a parse error. Other
+    the model may answer without the tool and instructor's reask counts it as a parse error; the
+    effort is :data:`DEFAULT_EFFORT` (or ``AESPA_EFFORT``) unless the request sets one. Other
     models: ``kwargs`` returned as given."""
     model = str(kwargs.get("model") or "")
     if not any(m in model for m in NO_SAMPLING_MODELS):
         return kwargs
     out = {k: v for k, v in kwargs.items() if k not in ("temperature", "top_p", "top_k")}
+    if "reasoning_effort" not in out:
+        out["reasoning_effort"] = os.environ.get("AESPA_EFFORT") or DEFAULT_EFFORT
     if out.get("tool_choice") not in (None, "auto", "none"):
         out["tool_choice"] = "auto"
     return out

@@ -39,9 +39,10 @@ from pathlib import Path
 
 from extractor_mvp.full_report import run_paper
 
-#: All 21 tracked batch configs name this model, so a single-paper run defaults to it and the
-#: printed command stays short. Override with --model.
-DEFAULT_MODEL = "bedrock/us.anthropic.claude-sonnet-4-5-20250929-v1:0"
+#: The model every run since 2026-12-01 used (the freeze of 2026-12-08), through the Anthropic API.
+#: Until then the default was Bedrock's Sonnet 4.5, which the tracked batch configs still name.
+#: Override with --model.
+DEFAULT_MODEL = "anthropic/claude-sonnet-5-5"
 
 
 def main(argv: list[str] | None = None) -> int:

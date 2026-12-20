@@ -88,9 +88,10 @@ def _failed_result(path: str) -> Any:
     )
 
 
-def test_default_model_matches_what_every_tracked_config_names() -> None:
-    """The default exists so the printed command stays short; it must not drift from the
-    corpus. Every config in extractor_mvp/configs/ names this same model."""
+def test_the_tracked_configs_keep_the_model_they_ran() -> None:
+    """The tracked batch configs record runs of their time and name Bedrock's Sonnet 4.5. The
+    report's default moved to the frozen model on 2026-12-08 (test_adapt_request); the configs are
+    history and are not rewritten."""
     configs = sorted((Path(__file__).resolve().parents[1] / "configs").rglob("*.yaml"))
     assert configs, "no tracked configs found"
     named = {
@@ -99,4 +100,5 @@ def test_default_model_matches_what_every_tracked_config_names() -> None:
         for line in c.read_text(encoding="utf-8").splitlines()
         if line.startswith("model:")
     }
-    assert named == {report.DEFAULT_MODEL}
+    assert named == {"bedrock/us.anthropic.claude-sonnet-4-5-20250929-v1:0"}
+    assert report.DEFAULT_MODEL not in named
