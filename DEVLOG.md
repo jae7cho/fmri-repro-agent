@@ -6961,3 +6961,42 @@ Notes (gitignored): `extractor_mvp/results/fix18_dataset_values_2026-12-08/`,
 `extractor_mvp/results/fix19_four_fixes_2026-12-08/`.
 
 Commits here: `4c414a4`, then this entry.
+
+---
+
+## 2026-12-20 — brainlife checked; freeze for the held-out run
+
+- **brainlife.io, checked and not used** (the author: "Check brainlife first", "check for pipeline
+  defaults for the KB"). Its 77 publications are almost all diffusion; none carries a paper
+  citation, and the 16 papers citing a brainlife app DOI are all diffusion. Its 38 fMRI apps wrap
+  fMRIPrep and C-PAC with a few switches (the defaults are the tools' own, already in the KB per
+  release); the CONN and fMRI-to-connectivity apps carry their authors' own settings. What a study
+  ran is on the datasets, behind a login. Nothing added to the KB. Another session found three
+  papers that ran fMRIPrep on brainlife (one with a public run record).
+- **The held-out labels:** liu_2005, tang_2025 and wheaton_2004 had labels only on motion,
+  smoothing and filtering (11 rows), none on the 15 row cards or software. The author labels them
+  with the labeler; the assistant checks the labels against the paper, so their rows are merged
+  as "author-ruled, assistant exposure".
+  - liu_2005 checked (the author's choices 5-7): slice timing in two rows (the localizer scan
+    had none), linear trend removal on nuisance regression, three software rows, coregistration
+    partially reported, brain extraction and tissue classes inferred, the Talairach method and
+    resolution. Its export named the paper `Liu_2005`, which would have bypassed the held-out
+    redaction; the merge-ready copy (outside the repository) has the id lowercased and the
+    already-labelled motion, smoothing and filtering cards removed. Dry run: 21 rows, 14 prose
+    cells withheld. Not merged yet.
+- `c954394` — the freeze (the author: "Yes, freeze first", "Commit it here", "Commit the freeze").
+  - The report defaults to Claude Sonnet 5.5 through the Anthropic API at effort medium; the
+    runs since 2026-11-28 set the effort from outside the code. Sonnet 5.5 rejects non-default
+    sampling values and a forced tool choice, so it joins Opus 5.5 and Fable 5.2 in
+    `adapt_request`. The request was checked against a local server that only records it: no
+    temperature, tool choice "auto", effort medium, adaptive thinking.
+  - `score_arms.py` (another session's runner of the pinned scorers, untracked until now)
+    committed with a test.
+  - `docs/FREEZE_heldout_2026-12-20.md`: the code, model, effort and transport; 3 draws per
+    paper; the pinned scorers as the headline, the second reading and the judged values named
+    post hoc. liu_2005 was checked before this commit, with no code change after the check;
+    tang_2025 and wheaton_2004 are checked after it.
+- **Checks:** extractor_mvp 2,746 passed (2 live skipped), root 376; pre-commit clean on the second
+  pass. The first commit attempt failed: the signing key was not loaded in the SSH agent.
+
+Commits here: `c954394`, then this entry.
