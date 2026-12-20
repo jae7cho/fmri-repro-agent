@@ -7000,3 +7000,33 @@ Commits here: `4c414a4`, then this entry.
   pass. The first commit attempt failed: the signing key was not loaded in the SSH agent.
 
 Commits here: `c954394`, then this entry.
+
+---
+
+## 2026-12-20 (2) — held-out labels and the held-out run at the freeze
+
+- `e00c812` — labels for liu_2005, tang_2025 and wheaton_2004 on the 15 row cards and software
+  (the author: "check the labeling I did", "I feel like you can just fill out tang and wheaton",
+  "Yes, defer them", "Merge and run"). liu_2005 labelled by the author and checked by the
+  assistant; tang_2025 and wheaton_2004 drafted by the assistant from the methods text the author
+  pasted, the author ruling the open calls: Tang's CVR steps it does not list are deferred to its
+  refs 9 and 25 (the 2026-11-15 ruling); Wheaton's slice-timing order is left blank (the text lists
+  the two steps without an order); RTIPS and mni2tal.m are kept as software. 58 rows merged with
+  the rater "author-ruled, assistant exposure" before the first draw; 50 prose cells went to the
+  gitignored side file. The workbooks are untracked; the commit is the progress file.
+- **Held-out run** (`extractor_mvp/results/heldout_2026-12-20/`): worktree at `c954394` with nothing
+  uncommitted, Sonnet 5.5 through claude -p, effort medium, 3 draws, 0 failed calls, $4.09
+  API-equivalent. liu_2005's methods section was not found in any draw (read as full text).
+  - Pinned scorers, 76 label rows: 42 / 15 / 6 / 12 / 1, 42 / 15 / 6 / 12 / 1, 44 / 16 / 7 / 8 / 1
+    (agree / disagree / missed / collapsed / split). The 17 development papers: 281 and 277 of 443.
+  - Causes of the rows not agreeing (32, 32, 30 in the row breakdown): a step done two ways
+    within one paper (Tang's CVR and FC, Wheaton's group and single-subject analyses) that the
+    record answers once, 13 / 13 / 9; liu_2005 read as whole text, 11 / 11 / 10; motion labels
+    naming the package, 3 each; software states, 3 each; Tang's deferred CVR slice timing, 2 each.
+  - Second reading (post hoc): 50, 49, 50 of 76. Six dataset parts stayed unpaired
+    (`posthoc_dataset_pairs.py` leaves held-out papers out).
+  - The pinned reports class wheaton_2004 "author alone" and tang_2025 "co-adjudicated" by paper
+    id; their rows are assistant-exposed.
+- **Checks:** extractor_mvp 2,746 passed (2 live skipped), root 376, with the new labels.
+
+Commits here: `e00c812`, then this entry.
