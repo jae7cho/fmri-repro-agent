@@ -7064,3 +7064,31 @@ Commits here: `e00c812`, then this entry.
 Notes (gitignored): `extractor_mvp/results/narps_2026-12-22/`.
 
 Commits here: `3c1f316`, then this entry.
+
+---
+
+## 2026-12-22 (2) — NARPS: labels merged, frozen, run and scored
+
+- `a808a29` — the freeze (the author: "Pretty sure they're fine ... If you think they're fine then merge
+  labels, freeze commit and run"). The author did not check the ten teams and left the check to the
+  assistant, who read them beside their answers and corrected three rows of 1,531 (4TQ6, VG39, 98BT).
+  No human has checked this key; `docs/FREEZE_narps_2026-12-22.md` says so.
+- **Run:** 70 teams x 2 draws, worktree at `a808a29`, Sonnet 5.5 through claude -p, 0 failed calls,
+  $51.01 API-equivalent.
+- **Pinned scorers:** 1,066 and 1,061 of 1,531 label rows agree; 59 rows changed verdict between draws.
+- **Against NARPS's own table and the pipelines' code:** smoothing width right for 70 of 70 teams and
+  22 of 22 pipelines, in both draws. Analysis software 73 of 83, two of the ten others real misses.
+- **An error in the key, the assistant's:** the drafting prompt put first-level motion and tissue
+  regressors under nuisance regression, against the ruling of 2026-11-02, which the extractor follows.
+  It is behind most of that card's 59 rows. The frozen score stands; without the card, 1,054 and
+  1,049 of 1,460 (post hoc).
+- **Two checks tested nothing:** the high-pass cut-off (the record has no place for seconds) and the
+  motion regressors (out of scope in the first-level model).
+- **A counting fault in every tally so far:** `tally_scores.py` also counts the software report's
+  summary line per paper. True label rows: held-out 41, 41, 43 of 73 (given as 42, 42, 44 of 76);
+  development papers 264 and 260 of 426 (given as 272 and 269 of 443). No conclusion changes.
+- Results and causes: `docs/design/DESIGN_narps.md`, "Results".
+
+Notes (gitignored): `extractor_mvp/results/narps_2026-12-22/`.
+
+Commits here: `a808a29`, then this entry with the results.

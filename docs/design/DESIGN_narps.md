@@ -129,3 +129,50 @@ Left out: team id, links, results comments, region definitions, the categorised 
 - **Next:** the author checks the ten teams in `extractor_mvp/results/narps_2026-12-22/review.md`
   (16IN, 2T6S, 4TQ6, 6VV2, 98BT, I9D6, U26C, UK24, X19V, X1Z4; drawn with a fixed seed); then the
   merge, a freeze commit, and the two draws.
+
+## Results (2026-12-22, frozen at `a808a29`)
+
+Two draws of 70 teams, 140 runs, 0 failed calls, $25.67 and $25.34 API-equivalent on the author's plan.
+
+| | draw 1 | draw 2 |
+|---|---|---|
+| Label rows agreeing, pinned scorers (of 1,531) | 1,066 | 1,061 |
+| teams that used the fMRIPrep data, 36 (of 798) | 540 | 541 |
+| teams that did not, 34 (of 733) | 526 | 520 |
+| Without the nuisance regression card, post hoc (of 1,460) | 1,054 | 1,049 |
+
+- 59 rows changed verdict between the draws.
+- `tally_scores.py` prints 1,601 rows (1,109 and 1,104 agree): it also counts the software report's
+  one summary line per paper. The counts here leave those out. The same holds for every tally so
+  far: the held-out run is 41, 41 and 43 of 73 label rows (tally: 42, 42, 44 of 76), the
+  development papers at the same extractor 264 and 260 of 426 (tally: 272 and 269 of 443).
+- Second reading (post hoc), from the same tally, summary lines included: 1,171 of 1,601 in both draws.
+
+**Checks with no model of ours in the key** (same counts in both draws):
+
+- Smoothing width against NARPS's table: 70 of 70 (62 widths equal, 8 with none on either side).
+  Against the code of the 22 pipelines: 22 of 22 (19 equal, 3 with none).
+- Analysis software and version: 73 of 83 same. Of the other 10, two are real misses (SPM12 left out
+  for 3C6G and J7F9); the rest are spellings the check does not join ("6.0" and "6.0.0", "Human
+  Connectome Project Workbench"), and NARPS's "other".
+- High-pass and motion regressors against the code: these two checks could not test anything. The
+  record has no place for a cut-off in seconds (the prompt asks for a band in Hz), and first-level
+  motion regressors are out of the extractor's scope. For the 14 of the 22 whose text says
+  high-pass, the record names it in 7.
+
+**Rows not agreeing, draw 1 (465), by cause:**
+
+- 93: a step left to the provided fMRIPrep data, labelled deferred, that the record gives otherwise.
+- 59: nuisance regression, **mostly an error in the key**. The author's ruling of 2026-11-02 keeps
+  first-level covariates out of this card, and the extractor follows it; the assistant's drafting
+  prompt told the drafter to label them there. 59 of the 61 labels behind these rows are such
+  regressors. The key was frozen before the run and is not changed; the row without the card is
+  above.
+- 57: reported against partly reported.
+- 43: "not done" in the label, "not reported" in the record.
+- 41: software.
+- 37: other missed rows. 33: other.
+- 34: temporal filtering stated in the first-level model, not read.
+- 24: record unverifiable or undecided. 22: rows split by part.
+- 22: gradient distortion correction credited from a field-map correction, the known fault left
+  open on 2026-12-08.
