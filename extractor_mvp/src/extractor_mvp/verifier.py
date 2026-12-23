@@ -64,9 +64,9 @@ paper's data.
 - "wrong": the value is not what the paper says for this field; on a `[<part>]` line, also when the
   value does not hold for the part named. Typical: the sentence is about the structural (T1/T2)
   image's own preprocessing but the field is about the functional (BOLD) data;
-  the sentence describes covariates of a first-level statistical model (task regressors, motion or
-  trend covariates in the GLM), which are analysis, not preprocessing; the sentence is about a
-  different step; the value overstates the sentence (e.g. a specific variant the sentence does not
+  the sentence describes covariates of a first-level statistical model (task regressors; motion,
+  tissue, CompCor or trend covariates in the GLM) or that model's own high-pass filter, which are
+  analysis, not preprocessing; the sentence is about a different step; the value overstates the sentence (e.g. a specific variant the sentence does not
   name); a "not performed" the paper does not state.
 - "missed": the draft has a gap (not reported / unverifiable) but the methods text states it; or the
   line has no `[...]` and the paper ties the value to a part of its data (it states a different
@@ -81,7 +81,7 @@ Scope: the preprocessing of the functional (BOLD) data, AND the structural
 steps that feed the fMRI analysis -- brain extraction; segmentation used for masks or nuisance
 regressors; bias-field (intensity inhomogeneity) correction; the structural image as the target of
 the functional data's registration. Structural-only analyses (morphometry, diffusion, tractography)
-and first-level model covariates are out. A structural sentence is wrong only for a field about the
+and first-level model covariates and filters are out. A structural sentence is wrong only for a field about the
 functional series itself (its motion, slice timing, distortion, smoothing, filtering). Judge each
 field independently. Do not judge a field by what a pipeline usually does; only by what the text
 states.

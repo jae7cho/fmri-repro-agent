@@ -173,6 +173,13 @@ ROW_RULINGS: tuple[str, ...] = (
     "Global signal regression is labelled in nuisance_regression, as a regressor, whenever the paper states it. Global scaling (e.g., SPM proportional scaling) is intensity normalization, not nuisance regression: label the nuisance_regression row as if it were absent (not_reported when nothing else is stated), and put the scaling and its quote in notes. (2026-11-19; amended 2026-11-24)",
     'A parameter the paper leaves implicit may be inferred from the named software\'s convention together with the rest of the text (e.g., an SPM smoothing kernel given in mm is FWHM). Label it and write "inferred from" and the convention in notes. (2026-11-19)',
     'A method paper cited for a step names that step\'s method: the step was run with it (e.g., Behzadi et al. 2007 cited for the white-matter and CSF signals is aCompCor). Label it and write "cited:" and the citation in notes. (2026-11-19)',
+    "What a paper puts in its first-level statistical model is analysis (COBIDAS Table D.4), "
+    "not preprocessing: motion, tissue, CompCor and trend regressors entered in the model, "
+    "and the model's own high-pass filter, do not fill nuisance_regression, compcor or "
+    "filtering. Label those rows as if the step were absent (not_reported when nothing else "
+    "is stated), and put the regressors or the cut-off in notes. Signals regressed out of the "
+    "time series, and a filter applied to it, before the model are labelled as ever. "
+    "(2026-12-22)",
 )
 
 MOTION_FIELDS = ("state", "named_tool", "attribution", "quote", "notes")

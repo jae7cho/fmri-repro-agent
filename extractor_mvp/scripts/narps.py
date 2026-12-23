@@ -148,9 +148,9 @@ answers, nothing the team did not write. "(no answer)" is a box the team left em
 
 The boxes and the cards do not match one to one: "noise removal" can speak to nuisance_regression,
 compcor, ica_denoise and despike, "volume censoring" to scrub and despike, and a step may be described
-in another box. Temporal filtering is labelled wherever the team wrote it, the first-level model's
-high-pass filter included. Motion or tissue regressors entered in the first-level model are labelled
-in nuisance_regression, with a note that they are in the model.
+in another box. What a team put in its first-level model is analysis: motion, tissue,
+CompCor or trend covariates and the model's own high-pass filter do not fill nuisance_regression,
+compcor or filtering, which are then not_reported with a note naming them. ICA cleanup alone is ica_denoise, not nuisance_regression.
 
 Give every card at least one row. Fields are written as the team wrote them, in its own words and
 units; leave a field empty when the team does not say it.

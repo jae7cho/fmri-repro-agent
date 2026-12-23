@@ -138,3 +138,10 @@ def test_check_reads_the_record_against_the_tables(tmp_path: Path) -> None:
     assert "| analysis software and version, NARPS table | same 1 |" in out
     assert "| motion regressors, code | same 1 |" in out
     assert "| high-pass, code (s) | 2T6S | 128 |" in out  # 100 s against the code's 128
+
+
+def test_the_prompt_keeps_the_first_level_model_out_of_the_cards() -> None:
+    """The rulings of 2026-11-02 and 2026-12-22 (coverage_extractor's SCOPE); the first drafts
+    broke the first."""
+    prompt = " ".join(narps.draft_prompt(_team()).split())
+    assert "do not fill nuisance_regression, compcor or filtering, which are then" in prompt

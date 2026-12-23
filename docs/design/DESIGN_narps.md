@@ -176,3 +176,54 @@ Two draws of 70 teams, 140 runs, 0 failed calls, $25.67 and $25.34 API-equivalen
 - 24: record unverifiable or undecided. 22: rows split by part.
 - 22: gradient distortion correction credited from a field-map correction, the known fault left
   open on 2026-12-08.
+
+## Re-scored with the nuisance card corrected (post hoc, 2026-12-22)
+
+The author: "Fix and re-score". Same records, no new extraction. The nuisance regression card of all
+70 teams was redrafted by Opus 5.5 ($1.95) under the ruling of 2026-11-02, from the teams' answers
+alone: no record, score or earlier label was shown to it. The assistant read every row that was not
+"not_reported" before scoring and corrected five (four where ICA-AROMA was the only cleanup, which
+has its own card; 6FH5, whose answer names only model covariates). No label was changed after the
+scores were seen.
+
+| | draw 1 | draw 2 |
+|---|---|---|
+| Frozen key | 1,066 of 1,531 | 1,061 of 1,531 |
+| Corrected key (post hoc) | 1,103 of 1,530 | 1,100 of 1,530 |
+| Nuisance regression card, frozen to corrected | 12 of 71 to 49 of 70 | 12 of 71 to 51 of 70 |
+
+- Every other card is the same row for row. One team's two rows became one, hence 1,530.
+- **What is left on the card, 21 and 19 rows:** in 11 and 8 of them the record reports nuisance
+  regression where the label finds only first-level covariates, so the extractor breaks the ruling
+  there too (6VV2, I9D6 and XU70 among them in both draws).
+- The CompCor card was not redone. The scope names motion and trend covariates; whether CompCor
+  components entered in the model count as CompCor applied has no ruling.
+- The drafting prompt in `scripts/narps.py` now states the ruling.
+
+## CompCor and temporal filtering under the same split (post hoc, 2026-12-22)
+
+The author: "Apply to both", after COBIDAS was read again (report v1.0, 2016). Table D.4, Statistical
+Modeling, asks for movement regressors, any other nuisance regressors and drift regressors (its
+example is SPM's DCT basis with its cut-off) of the first-level model; Table D.3, Preprocessing, has
+the noise-removal row (CompCor, ICA, nuisance regression). Neither table states the dividing line;
+that a regressor belongs to D.3 when it is removed from the series and to D.4 when it is in the model
+is the reading of the two together. Poldrack et al. 2008 lists motion regressors and high-pass
+filtering under modelling too. The usage is not universal (Lindquist et al. 2019 call motion
+regression preprocessing, mostly for resting-state data).
+
+- The compcor and filtering cards of all 70 teams were redrafted from the answers alone ($2.16); three
+  CompCor labels were corrected on reading (9T8E, O21U, B23O: CompCor is never named), before scoring.
+- Same records, so this measures the key, not the new prompts:
+
+| Label rows agreeing | draw 1 | draw 2 |
+|---|---|---|
+| Frozen key (the headline) | 1,066 of 1,531 | 1,061 of 1,531 |
+| Nuisance card corrected | 1,103 of 1,530 | 1,100 of 1,530 |
+| All three cards | 1,130 of 1,529 | 1,126 of 1,529 |
+| Temporal filtering card, frozen to all three | 34 of 71 to 53 of 70 | 33 of 71 to 51 of 70 |
+| CompCor card, frozen to all three | 45 of 70 to 53 of 70 | 46 of 70 to 54 of 70 |
+
+- Most of what is left on the filtering card (15 and 16 rows) is the record reporting a filter that
+  the team states only for its model.
+- **The cost of the ruling:** a report no longer shows a model's motion regressors, CompCor components
+  or cut-off anywhere, and a replication needs them.

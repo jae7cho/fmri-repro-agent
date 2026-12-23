@@ -110,8 +110,10 @@ bias-field (intensity inhomogeneity) correction; the structural image as the tar
 functional data's registration. OUT of scope: structural-only analyses (morphometry -- cortical
 thickness, volumes, surface measures -- diffusion, tractography) except the segmentation that
 produced them, and covariates of a first-level
-statistical model (task regressors, motion or trend covariates entered in the GLM): those are
-analysis, not preprocessing, and do not fill nuisance regression or detrend. A sentence of this
+statistical model (task regressors; motion, tissue, CompCor or trend covariates entered in the GLM)
+and that model's own high-pass filter: those are analysis, not preprocessing, and do not fill
+nuisance regression, detrend, CompCor or temporal filtering. Signals regressed out of the time
+series, or a filter applied to it, before the model are preprocessing. A sentence of this
 shape is one: "Each subject's GLM included the task conditions, the realignment parameters and
 their derivatives, and polynomial drift terms as regressors." A sentence about a
 structural step fills only that step's fields, never a field about the functional series itself

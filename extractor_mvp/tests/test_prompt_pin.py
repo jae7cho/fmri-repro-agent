@@ -264,7 +264,11 @@ _PINNED = {
     #: is the image corrected (structural, functional); distortion_method is how the distortion was
     #: corrected, its cause being distortion_source. Drawn that day on Sonnet 5.5 on the touched
     #: papers (results/fix19_four_fixes_2026-12-08). Superseded value was 32cefd4ee1295607e9a906b4037317ae7cb8e5716ca02f9c5ad837fe78fbe485.
-    "TEMPORAL_VOLUME_PROMPT": "90e8f0cf0e42751b5c5980fb041dd1c479ab7d8787044e457d9528ad9e277100",
+    #: UPDATED 2026-12-22 (the author's ruling "Apply to both", after reading COBIDAS Table D.4; a
+    #: vintage event, deliberate): CompCor components entered in a first-level model, and that
+    #: model's own high-pass filter, are analysis, as its motion and trend covariates were already.
+    #: Not yet drawn. Superseded value was 90e8f0cf0e42751b5c5980fb041dd1c479ab7d8787044e457d9528ad9e277100.
+    "TEMPORAL_VOLUME_PROMPT": "f32149166feea15b01b0e5d53c183932e4d570586292a555369f48e6be078414",
     #: UPDATED 2026-10-28, the author's item 4: coregistration method = the tool, cost_function =
     #: bbr | mutual_information | correlation_ratio | other. Superseded SPATIAL_PROMPT value (item 2):
     #: 95189d772ff6dbe3e547a1cff69941adf4a4f084aaab75f11b4d6d9648b42b80.
@@ -338,7 +342,11 @@ _PINNED = {
     #: is the image corrected (structural, functional); distortion_method is how the distortion was
     #: corrected, its cause being distortion_source. Drawn that day on Sonnet 5.5 on the touched
     #: papers (results/fix19_four_fixes_2026-12-08). Superseded value was f3b6e72a13b3ade0d768ced986c73dcf35b3efbd439a8de8e8e640ebfa1e7ec4.
-    "SPATIAL_PROMPT": "f7a3dabde8aee4476c5375fa41c7cbe8c737ddbcd03456220c44ec1256f7a1c4",
+    #: UPDATED 2026-12-22 (the author's ruling "Apply to both", after reading COBIDAS Table D.4; a
+    #: vintage event, deliberate): CompCor components entered in a first-level model, and that
+    #: model's own high-pass filter, are analysis, as its motion and trend covariates were already.
+    #: Not yet drawn. Superseded value was f7a3dabde8aee4476c5375fa41c7cbe8c737ddbcd03456220c44ec1256f7a1c4.
+    "SPATIAL_PROMPT": "a0ce242761a1f3c7f56a3e0c52e5b499aa36cfde3a3da8b3f401ba0ec3497d87",
     #: The checking pass, pinned 2026-10-29 at its first build (DESIGN_report_v2.md §3, ratified that
     #: day). Its first run is the vintage coverage_v3; a change is a dated vintage event.
     #: UPDATED 2026-11-02, the author's item 2: the checking pass returns `unplaced` (preprocessing statements no field captured, each with its sentence and its D.3 row or "no row"; never changes a field); its scope paragraph and software question restated to the SCOPE rule of the same day (structural steps that feed the fMRI analysis in). First drawn as coverage_v4. Superseded VERIFIER_PROMPT value:
@@ -357,7 +365,11 @@ _PINNED = {
     #: CHECKING_RULES, a data provider's preprocessing of a released dataset is deferred to that
     #: release. Drawn that day on Sonnet 5.5 (results/fix11_provider_deferred_2026-12-01).
     #: Superseded value was ef90ca96aa0b9f7816f0c11abfd7368c158bcb3c351ee9386724bb6d3557bcd3.
-    "VERIFIER_PROMPT": "f0e64cae888819cee9c645841a8575ff8c99f74a26e4c5d134df4aef59fd9b67",
+    #: UPDATED 2026-12-22 (the author's ruling "Apply to both", after reading COBIDAS Table D.4; a
+    #: vintage event, deliberate): CompCor components entered in a first-level model, and that
+    #: model's own high-pass filter, are analysis, as its motion and trend covariates were already.
+    #: Not yet drawn. Superseded value was f0e64cae888819cee9c645841a8575ff8c99f74a26e4c5d134df4aef59fd9b67.
+    "VERIFIER_PROMPT": "c82097b8b1de86ff4c77146e36cb3ef0c6afc265c4c0768ba2186a2aa0bdaadf",
 }
 
 #: The frozen per-step phrase table behind the ``performed`` support check (item 2, 2026-10-28):

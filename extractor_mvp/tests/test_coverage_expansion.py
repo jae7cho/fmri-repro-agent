@@ -1240,7 +1240,9 @@ def test_both_coverage_prompts_carry_the_scope_rule() -> None:
             assert inside in scope, inside
         for outside in ("morphometry", "diffusion, tractography", "first-level\nstatistical model"):
             assert outside in scope, outside
-        assert "do not fill nuisance regression or detrend" in scope
+        # 2026-12-22: CompCor and the model's high-pass filter too (COBIDAS Table D.4)
+        assert "nuisance regression, detrend, CompCor or temporal filtering" in scope
+        assert "that model's own high-pass filter" in scope
         assert "never a field about the functional series itself" in scope
         assert "only the preprocessing of the functional (BOLD) data." not in prompt
         # 2026-11-02, the author's ruling: one generic example of a first-level covariate sentence
