@@ -7137,3 +7137,71 @@ Notes (gitignored): `extractor_mvp/results/narps_2026-12-22/` (`labels_v3/`, `gr
 `redraft_model_terms.py`, `rows_v3_draw*.json`).
 
 Commits here: `6d4d8cf` (this entry and (3)), then this entry.
+
+---
+
+## 2026-12-23 — the first-level-model prompts run on the 17 papers
+
+- The author: "Run the 17 papers", then "Can we run the papers with my claude subscription". Worktree at
+  `e0954ae`, Sonnet 5.5 through claude -p on the author's Claude plan, 17 papers x 2 draws, 0 failed
+  calls; the plan's weekly meter went from 9% to 10%.
+- **Nothing real was lost:** the 11 papers whose filter was applied to the data keep it in both draws, and
+  so do the 11 with nuisance regression and the 2 with CompCor applied.
+- **dimitrova_2002**, the one paper whose filter is its model's: gone in draw 1; in draw 2 still extracted,
+  and marked WRONG by the checking pass, which had passed it in both draws under the old prompts.
+- **Pinned scorers:** 267 and 267 of 426 label rows agree, against 264 and 260 with the old prompts (same
+  labels). Within run-to-run noise (12 rows differ between two draws of one version), so not a gain.
+- One case among 17 papers cannot show that the wording works in general. The NARPS records can:
+  the old prompts reported a model's filter as preprocessing in 15 and 16 rows there.
+- **A correction.** `docs/design/DESIGN_narps.md` said every call since 2026-11-29 had gone through the
+  Claude plan. The run logs show one that did not: `fix10_per_dataset_2026-12-01`, three papers on
+  the paid Anthropic API ($7.76), as this log says under 2026-12-02. The plan's wording is fixed. No run since
+  2026-11-28 used AWS.
+- The three prompt pins' notes say when the prompts were drawn.
+
+Notes (gitignored): `extractor_mvp/results/fix20_model_terms_2026-12-23/`.
+
+---
+
+## 2026-12-23 (2) — the first-level-model prompts on NARPS, one draw
+
+- The author: "Run one draw". 70 teams at `e0954ae` on the author's Claude plan, 1,633 calls, 0 failed; the
+  plan's weekly meter went from 10% to 12%. Post hoc; the frozen score stays the headline.
+- **The wording works.** By where the teams put the filter on NARPS's own form, with no drafted label: of
+  28 teams that give a filter only for their model, the record reported it as preprocessing for 8 and 9
+  under the old prompts and for none now; of 12 that list it as a preprocessing step, 11 and 11 were read
+  before and 10 now.
+- Against the corrected key: temporal filtering reported in error 15 and 16 to 6, nuisance regression 12 and
+  10 to 7, CompCor 3 and 3 to 2; all nine real steps kept. The rows were fixed before scoring.
+- **A second fault in the key, the assistant's.** The drafting prompt said FEAT's high-pass filter never
+  counts as filtering, beyond the ruling. All six filter rows left are FSL teams that list the filter as
+  preprocessing themselves, as bassett_2011 and glasser2016_nature do, which are labelled reported. Open for
+  the author; eight labels.
+- **All rows:** 1,130 of 1,529 (old 1,130 and 1,126). The three cards 155 and 156 to 171 of 210; the other
+  cards 975 and 970 to 959 of 1,319, mostly software, which did not fall on the 17 papers.
+- Results: `docs/design/DESIGN_narps.md`, last section.
+
+Notes (gitignored): `extractor_mvp/results/fix21_narps_model_terms_2026-12-23/`.
+
+---
+
+## 2026-12-23 (3) — a filter the paper itself lists as preprocessing counts
+
+- The author: "Yes, count it", on the question left open in (2). The paper's own words decide, whatever the
+  tool: listed as a preprocessing step, a filter is filtering, FSL's FEAT included; stated only with the
+  model's settings, it is the model's. Recorded in `merge_labels.ROW_RULINGS`, the labeler, and the README
+  sheets of the rows workbook and the smoothing and filtering workbook (untracked; backed up first; no label
+  cell changed). The latter's README also has the ruling of 2026-12-22 now, which amends its own of 2026-11-05.
+- **Eight NARPS labels rewritten** from the teams' own text (43FJ, 51PW, C22U, I52Y, T54A reported; 1KB2, L9G5,
+  P5F3 partially reported), after the scores had been seen. All 70 teams were searched again; no other lists
+  a filter. 4SZ2 is borderline and left. The prompts and the 20 papers' labels needed no change.
+- **On that key**, same records: a model's filter reported as preprocessing for 8 and 9 teams under the old
+  prompts and for none under the new; listed filters read 11 and 11, now 10, of 12; the filtering card 57 and
+  55, now 65, of 70; all label rows 1,134 and 1,130, now 1,133, of 1,529. Post hoc; the frozen score stays the
+  headline.
+- **Checks:** extractor_mvp 2,767 passed (2 live skipped), root 376; pre-commit clean.
+
+Notes (gitignored): `extractor_mvp/results/narps_2026-12-22/` (`labels_v4/`, `ground_truth_v4/`,
+`correct_listed_filters.py`, `count_v4.py`).
+
+Commits here: `b836216` (the three entries of 2026-12-23), then this entry.
