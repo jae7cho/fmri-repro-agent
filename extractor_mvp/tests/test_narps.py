@@ -145,3 +145,5 @@ def test_the_prompt_keeps_the_first_level_model_out_of_the_cards() -> None:
     broke the first."""
     prompt = " ".join(narps.draft_prompt(_team()).split())
     assert "do not fill nuisance_regression, compcor or filtering, which are then" in prompt
+    # 2026-12-23: a filter the team itself lists as a preprocessing step counts
+    assert "lists as a preprocessing step is labelled as filtering, whatever the tool" in prompt

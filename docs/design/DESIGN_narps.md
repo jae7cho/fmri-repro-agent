@@ -98,7 +98,9 @@ Left out: team id, links, results comments, region definitions, the categorised 
    four cards), which the pinned scorers need. The 10-team hand check stays, to catch the
    translation going wrong.
 3. Code check: all the reproduced pipelines (22).
-4. Every call on the author's Claude plan through `claude -p`, as since 2026-11-29; no AWS.
+4. Every call on the author's Claude plan through `claude -p`; no AWS and no paid API. (Corrected
+   2026-12-23: this said "as since 2026-11-29", but one three-paper test, fix10 of 2026-12-01, ran on
+   the paid Anthropic API.)
 
 ## As built (2026-12-22)
 
@@ -227,3 +229,70 @@ regression preprocessing, mostly for resting-state data).
   the team states only for its model.
 - **The cost of the ruling:** a report no longer shows a model's motion regressors, CompCor components
   or cut-off anywhere, and a replication needs them.
+
+## The first-level-model prompts on NARPS (post hoc, one draw, 2026-12-23)
+
+The author: "Run one draw". Post hoc: a new extractor version, on the key corrected after the frozen
+run; the frozen score stays the headline. One draw of the 70 teams at `e0954ae`, Sonnet 5.5 through
+`claude -p` on the author's Claude plan, 1,633 calls, 0 failed. "Old 1 / old 2" are the two draws of
+2026-12-22 on the same key. The rows to test were fixed from the old draws before the new one was scored.
+
+| Reported as preprocessing | old 1 | old 2 | new | real steps kept |
+|---|---|---|---|---|
+| temporal filtering, against the key | 15 | 16 | 6 | 4 of 4 |
+| nuisance regression, against the key | 12 | 10 | 7 | 4 of 4 |
+| CompCor, against the key | 3 | 3 | 2 | 1 of 1 |
+
+**Filtering by the form alone, no drafted label.** NARPS's form has preprocessing boxes and analysis
+boxes, so where a team put its filter can be read without a key (`results/fix21_narps_model_terms_2026-12-23/by_form.py`; the 17 teams with
+filter words in a preprocessing box were read one by one):
+
+| | teams | old 1 | old 2 | new |
+|---|---|---|---|---|
+| Filter only in the model: reported as preprocessing (should be 0) | 28 | 8 | 9 | 0 |
+| Filter listed as a preprocessing step: reported (should be 12) | 12 | 11 | 11 | 10 |
+
+- **The wording does what it was written for.** No filter that a team gives only for its model is
+  reported as preprocessing any more. 1KB2 and P5F3, which only list "temporal filtering" among their steps,
+  are not read; 1KB2 was not read before either.
+- **The six filter rows left against the key are the key's fault, not the extractor's.** All six are
+  FSL teams that list the filter among their own preprocessing steps (43FJ, 51PW, C22U, I52Y, L9G5, T54A).
+  The assistant's drafting prompt said that FEAT's high-pass never counts, which goes beyond the ruling: it
+  keeps a filter applied to the series before the model. It is also not how the papers are
+  labelled: bassett_2011 and glasser2016_nature filter in FSL, say so as preprocessing, and are labelled
+  reported. COBIDAS pulls the other way: Table D.4 gives FSL's detrending of data and regressors as an
+  example of a drift model. **Open, for the author.** It touches eight labels (the six, 1KB2, P5F3).
+- **Nuisance regression, the seven left:** five teams call it noise removal or say "regressed out" in the
+  noise-removal box and name the model elsewhere (0C7Q, 5G9K, 6VV2, I9D6, XU70); 43FJ is a "not removed"
+  read as a partial report; VG39 a deferral to fMRIPrep read as reported. The checking pass flags I9D6 and
+  XU70 only. CompCor: 0C7Q as above; 08MQ extracts the components and uses them in its model.
+- **All rows:** 1,130 of 1,529 agree (old 1,130 and 1,126). The three cards rise from 155 and 156 to 171
+  of 210; the other cards together go from 975 and 970 to 959 of 1,319, most of it software (211 and 207 to
+  199 of 252). On the 17 papers software did not fall under the same prompts (44 and 43 to 47 and 48 of
+  67), so this looks like chance; one draw cannot settle it.
+
+### Decided: a filter the paper lists as preprocessing counts (2026-12-23)
+
+The author: "Yes, count it". The paper's own words decide, whatever the tool. The ruling is in
+`merge_labels.ROW_RULINGS`, the labeler, and the README sheets of the author's two label workbooks (backed
+up first; every label sheet unchanged).
+
+- **Eight labels rewritten** from the teams' own text, with no drafting call: reported where a cut-off is
+  stated (43FJ, 51PW, C22U, I52Y, T54A), partially reported where none is (1KB2, L9G5, P5F3). This was done
+  after the scores had been seen, on the author's ruling. Same records, no new run.
+- The preprocessing boxes of all 70 teams were searched again with wider words: no other team lists a filter.
+  4SZ2 is the one borderline case and stays as it was: it notes 100 Hz temporal filtering under its
+  preprocessing comments, and says that the filtering is part of its first-level analysis.
+- The prompts are not changed: they go by the text already. Nor are the 20 papers' labels: bassett_2011 and
+  glasser2016_nature follow the ruling as they stand, and dimitrova_2002 gives its filter within the
+  statistical analysis.
+
+| Key of 2026-12-23 | old 1 | old 2 | new |
+|---|---|---|---|
+| A model's filter reported as preprocessing | 8 | 9 | 0 |
+| Listed filters read (of 12) | 11 | 11 | 10 |
+| Temporal filtering card, rows agreeing (of 70) | 57 | 55 | 65 |
+| The three cards together (of 210) | 159 | 160 | 174 |
+| All label rows (of 1,529) | 1,134 | 1,130 | 1,133 |
+
+The frozen score (1,066 and 1,061 of 1,531) stays the headline. These are post hoc.

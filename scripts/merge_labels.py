@@ -180,6 +180,9 @@ ROW_RULINGS: tuple[str, ...] = (
     "is stated), and put the regressors or the cut-off in notes. Signals regressed out of the "
     "time series, and a filter applied to it, before the model are labelled as ever. "
     "(2026-12-22)",
+    "A temporal filter the paper itself lists as a preprocessing step is labelled as "
+    "filtering, whatever the tool (FSL's FEAT included); a filter stated only with the "
+    "first-level model's settings is the model's. (2026-12-23)",
 )
 
 MOTION_FIELDS = ("state", "named_tool", "attribution", "quote", "notes")

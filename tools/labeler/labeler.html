@@ -123,7 +123,8 @@ button:disabled { opacity: .5; cursor: default; }
           with a non-Hz or non-numeric edge is reported, with the value kept as stated. Frequency selection by
           wavelet decomposition counts as temporal filtering. Drift regressors and the high-pass filter of a
           first-level model are the model's (Table D.4), not filtering: not_reported, with the cut-off in notes
-          (amended 2026-12-22).</li>
+          (amended 2026-12-22). A filter the paper itself lists as a preprocessing step counts, whatever the
+          tool (2026-12-23).</li>
       </ol>
       <h3>Motion correction, method state</h3>
       <dl>
@@ -169,6 +170,7 @@ button:disabled { opacity: .5; cursor: default; }
         <li>A parameter the paper leaves implicit may be inferred from the named software's convention together with the rest of the text (e.g., an SPM smoothing kernel given in mm is FWHM). Label it and write "inferred from" and the convention in notes. (2026-11-19)</li>
         <li>A method paper cited for a step names that step's method: the step was run with it (e.g., Behzadi et al. 2007 cited for the white-matter and CSF signals is aCompCor). Label it and write "cited:" and the citation in notes. (2026-11-19)</li>
         <li>What a paper puts in its first-level statistical model is analysis (COBIDAS Table D.4), not preprocessing: motion, tissue, CompCor and trend regressors entered in the model, and the model's own high-pass filter, do not fill nuisance_regression, compcor or filtering. Label those rows as if the step were absent (not_reported when nothing else is stated), and put the regressors or the cut-off in notes. Signals regressed out of the time series, and a filter applied to it, before the model are labelled as ever. (2026-12-22)</li>
+        <li>A temporal filter the paper itself lists as a preprocessing step is labelled as filtering, whatever the tool (FSL's FEAT included); a filter stated only with the first-level model's settings is the model's. (2026-12-23)</li>
       </ol>
       <h3>Four more rows (added 2026-11-11)</h3>
       <p style="margin:0 0 4px">These fields are the label's own, not one schema step's; values as stated, like the rest.</p>
