@@ -7092,3 +7092,48 @@ Commits here: `3c1f316`, then this entry.
 Notes (gitignored): `extractor_mvp/results/narps_2026-12-22/`.
 
 Commits here: `a808a29`, then this entry with the results.
+
+---
+
+## 2026-12-22 (3) — NARPS re-scored with the nuisance card corrected (post hoc)
+
+- The author: "Fix and re-score". The nuisance regression labels of all 70 teams redrafted under the
+  ruling of 2026-11-02 (first-level covariates are analysis), blind to the records; five of them
+  corrected on reading, before scoring; none after. Same records, $1.95 for the redraft.
+- Label rows agreeing: 1,066 to 1,103 and 1,061 to 1,100 (of 1,530; one row fewer than the frozen
+  key). The card itself 12 to 49 and 12 to 51 of 70; every other card unchanged. The frozen score
+  stays the headline.
+- In 11 and 8 rows the extractor itself reports nuisance regression from first-level covariates,
+  against the ruling.
+- `scripts/narps.py`: the drafting prompt states the ruling, with a test.
+
+Notes (gitignored): `extractor_mvp/results/narps_2026-12-22/` (`labels_v2/`, `ground_truth_v2/`,
+`redraft_nuisance.py`, `rows_v2_draw*.json`).
+
+---
+
+## 2026-12-22 (4) — first-level model terms are analysis: CompCor and high-pass filters too
+
+- The author asked for a literature search and a new reading of COBIDAS ("ugh can we do a lit search and
+  re-read what cobidas says"), then: "Apply to both". COBIDAS Table D.4 puts the first-level model's
+  movement, nuisance and drift regressors under Statistical Modeling, which bears out the ruling of
+  2026-11-02; it now covers CompCor components entered in the model and the model's own high-pass filter.
+- **Labelling rules:** a new ruling in `merge_labels.ROW_RULINGS` and the labeler, the labeler's
+  filtering ruling amended, and the ruling appended to the README sheet of the author's rows workbook
+  (backed up first; every label sheet unchanged, compared cell by cell).
+- **Prompts:** the SCOPE paragraph of calls T and S and the checking pass's; three pins moved with
+  dated notes. **Not yet drawn:** no extraction has run under them, so the extractor is a new version
+  after the NARPS freeze and its scores are not known.
+- **NARPS re-scored** on the stored records with the two cards redrafted blind: 1,130 and 1,126 of
+  1,529 label rows (frozen 1,066 and 1,061 of 1,531). Post hoc.
+- **The 20 labelled papers:** read for filters and CompCor that sit in a first-level model. One row
+  fits: dimitrova_2002's temporal filtering, stated within SPM's statistical analysis. Changed from
+  partially reported to not reported on the author's word ("Change it, then commit"), the filter kept in
+  the notes; no other cell changed. The workbook is untracked. glasser2016_nature's task filter was run on the data
+  and stays.
+- **Checks:** extractor_mvp 2,767 passed (2 live skipped), root 376; pre-commit clean.
+
+Notes (gitignored): `extractor_mvp/results/narps_2026-12-22/` (`labels_v3/`, `ground_truth_v3/`,
+`redraft_model_terms.py`, `rows_v3_draw*.json`).
+
+Commits here: `6d4d8cf` (this entry and (3)), then this entry.
