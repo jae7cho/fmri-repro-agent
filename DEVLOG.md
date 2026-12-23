@@ -7030,3 +7030,37 @@ Commits here: `c954394`, then this entry.
 - **Checks:** extractor_mvp 2,746 passed (2 live skipped), root 376, with the new labels.
 
 Commits here: `e00c812`, then this entry.
+
+---
+
+## 2026-12-22 — NARPS as a second test set: built, labels drafted, not run
+
+- `3c1f316` — the build (the author: "Write the plan", "Build it"; decisions of 2026-12-20: answers only,
+  drafted labels with a ten-team check, all reproduced pipelines, every call on the Claude plan).
+  Plan and as-built notes: `docs/design/DESIGN_narps.md`.
+  - **Source:** NARPS Open Pipelines (MIT) at `7310c8a`: 70 teams' answers to a form that follows
+    COBIDAS, one box per step, and a derived smoothing column.
+  - **Text input:** `load_text` reads a `.txt` file as it is; `find_methods_section` takes all of it
+    as the methods section. Without that every team would have been "methods not found".
+  - **Team texts:** answers only. An answer of five words or fewer ("None", "5mm FWHM") is led by its
+    step's name, an addition to the plan; no-answers and NARPS's coded boxes are left out.
+  - **Labels:** drafted by Opus 5.5 through claude -p, one call per team, $7.82 API-equivalent (three
+    pilot calls before it). 70 of 70 pass the label checks and a trial merge into workbooks of
+    NARPS's own; 1,531 rows. Three quotes do not stand word for word in the answers. The older ruling
+    that a provider's step is labelled as applied is left out of the prompt ("Deferred" replaced it).
+  - **Checks no model of ours wrote:** NARPS's smoothing and software columns (70 teams); smoothing,
+    high-pass and motion regressors read from the code of the 22 reproduced pipelines (the plan had
+    said 25, counting three debug files). Empenn wrote that code from the same descriptions, so it is
+    not wholly independent.
+  - The drafted smoothing width equals NARPS's column for 67 of 70 teams. X1Y5, 0C7Q and 3TR7
+    smoothed contrast or t maps, not the time series (ruling of 2026-11-15); the check corrects the
+    column for them, and 3TR7 has no width in the code settings.
+  - `score_arms.py --labels-dir` scores against another folder's workbooks; a missing one is an error.
+- **Open:** the author's check of ten teams (`results/narps_2026-12-22/review.md`), then the merge, a
+  freeze commit and two draws. The extractor has not run on NARPS.
+- **Checks:** extractor_mvp 2,766 passed (2 live skipped), root 376; pre-commit clean on the second
+  pass.
+
+Notes (gitignored): `extractor_mvp/results/narps_2026-12-22/`.
+
+Commits here: `3c1f316`, then this entry.
