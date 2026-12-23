@@ -37,6 +37,7 @@ from extractor_mvp.grobid_source import (
     text_source_requested,
 )
 from extractor_mvp.methods_finder import (
+    PLAIN_TEXT,
     MethodsSlice,
     find_methods_section,
     find_supplement_mri_section,
@@ -237,12 +238,19 @@ def load_text(path: Path) -> tuple[str, str, dict[str, Any]]:
     ``AESPA_TEXT_SOURCE=pypdf``. ``provenance`` is recorded on every record: ``text_source``
     (``grobid-<version>-<image>`` or ``pypdf``) and, after a fallback, why
     (``text_source_fallback``) and the reason's code (``text_source_fallback_reason``:
-    ``grobid_unavailable`` or ``grobid_short_output``, the latter with both lengths)."""
+    ``grobid_unavailable`` or ``grobid_short_output``, the latter with both lengths).
+
+    2026-12-22 (docs/design/DESIGN_narps.md): a ``.txt`` file is read as it is, parser and
+    ``text_source`` ``plain_text``; its whole text is the methods section
+    (:func:`methods_finder.find_methods_section`)."""
     prov: dict[str, Any] = {
         "text_source": PYPDF,
         "text_source_fallback": None,
         "text_source_fallback_reason": None,
     }
+    if path.suffix.lower() == ".txt":
+        text = path.read_text(encoding="utf-8")
+        return text, PLAIN_TEXT if text.strip() else "failed", {**prov, "text_source": PLAIN_TEXT}
     if text_source_requested() == "grobid":
         try:
             got = grobid_text(path)

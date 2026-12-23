@@ -100,11 +100,16 @@ MIN_SLICE_RATIO = 0.03
 MAX_ONE_WORD_LINE_SHARE = 0.8
 
 
+#: The text source of a ``.txt`` file (batch.load_text).
+PLAIN_TEXT = "plain_text"
+
+
 @dataclass(frozen=True)
 class MethodsSlice:
     text: str  # the sliced methods section (== full text on fallback)
     start_offset: int  # char offset in full paper text where the slice begins
-    found_via: Literal["header_match", "fallback_full_text"]
+    #: "whole_text" (2026-12-22): a plain-text file given as the methods text, nothing to find
+    found_via: Literal["header_match", "fallback_full_text", "whole_text"]
     matched_header: str | None
     end_offset: int = 0  # char offset where the slice ends
     slice_ratio: float = 1.0  # len(text) / len(full text)
@@ -127,9 +132,19 @@ def find_methods_section(paper_text: str, *, text_source: str = "pypdf") -> Meth
     Takes everything from the earliest-in-text methods header until the first subsequent
     next-section header (or end). No methods header -> whole document, ``fallback_full_text``.
     ``text_source="grobid"`` also accepts a heading line that starts with a methods keyword
-    (:data:`_METHODS_PREFIX_RE`).
+    (:data:`_METHODS_PREFIX_RE`). ``text_source="plain_text"`` (a ``.txt`` file, 2026-12-22): the
+    whole text is the methods section, not a fallback, whatever headings it holds.
     """
     n = len(paper_text)
+    if text_source == PLAIN_TEXT:
+        return MethodsSlice(
+            text=paper_text,
+            start_offset=0,
+            found_via="whole_text",
+            matched_header=None,
+            end_offset=n,
+            suspicious=False,
+        )
 
     lines = [ln for ln in paper_text.splitlines() if ln.strip()]
     one_word = sum(1 for ln in lines if len(ln.split()) == 1) / len(lines) if lines else 0.0

@@ -51,7 +51,9 @@ def main(argv: list[str] | None = None) -> int:
         description="Extract preprocessing from a paper PDF and write a COBIDAS "
         "completeness report.",
     )
-    ap.add_argument("pdf", type=Path, help="path to the paper PDF")
+    ap.add_argument(
+        "pdf", type=Path, help="path to the paper PDF, or to a .txt file of methods text"
+    )
     ap.add_argument(
         "--output",
         type=Path,

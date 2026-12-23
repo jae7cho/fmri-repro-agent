@@ -1,0 +1,23 @@
+team,fwhm_mm,highpass_s,motion_regressors,other_regressors
+08MQ,6,90,6,
+0H5E,9,128,6,
+2T6S,8,128,6,
+3TR7,,128,6,
+4SZ2,5,100,0,
+4TQ6,6,60,0,
+51PW,5,50,6,framewise displacement; 5 aCompCor
+98BT,8,128,6,mean white matter signal
+9T8E,8,128,6,framewise displacement
+B23O,,100,6,every fMRIPrep confound but DVARS and framewise displacement (removed with fsl_regfilt)
+C88N,8,128,0,
+J7F9,8,128,6,CSF; white matter; global signal
+L7J7,6,128,6,
+O21U,5,100,6,framewise displacement
+O6R6,,100,0,
+Q6O0,8,128,6,6 aCompCor; white matter; CSF
+R9K3,6,128,6,
+T54A,4,100,6,first non-steady-state outlier
+U26C,5,128,12,CSF; white matter
+UK24,4,128,6,CSF; white matter; framewise displacement over 0.5
+V55J,6,128,0,
+X19V,5,60,6,
