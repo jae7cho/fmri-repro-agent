@@ -7280,3 +7280,39 @@ America/New_York block applies again. Recorded once, here.
 - **Checks:** extractor_mvp 2,772 passed (2 live skipped), root 376; pre-commit clean; CI passed on `55f1812`.
 
 Commits here: `ae28379`, `55f1812`, then this entry.
+
+---
+
+## 2026-12-24 (3) — the README describes the tool as it is today
+
+- The author: "Rewrite the README", then "yes commit and push all".
+- **Before:** outside its install and run sections the README described the planned system, a replication package
+  with BIDS metadata, an fMRIPrep configuration and a BIDS Stats Models file. The code has none of it. It is now
+  one paragraph, marked as planned.
+- **Now:** a worked example, install and run, what leaves the computer, how to read a report, how it works, the
+  test counts, the limits. `pyproject.toml`, `CITATION.cff` and `extractor_mvp/README.md` carry the same
+  description.
+- **The example** is a made-up methods paragraph read by a copy installed from GitHub at `2abbd1c`, on the
+  author's Claude plan: 10 calls, 0 failed.
+- **Counts in the README that no earlier entry has**, from the stored rows scored at `2daf536` (NARPS draws 1 and
+  2; held-out draws 1, 2 and 3):
+  - NARPS rows the report gives as done: 571 and 574. The text has the step in 527 and 528, only names the
+    pipeline that does it in 34 and 34, and does not have it in 10 and 12.
+  - Rows the report gives as not reported: the text has the step in 7 of 480 and 7 of 483 (NARPS), and in 1 of 30
+    in each held-out draw. In another 56 and 58 NARPS rows the team wrote that it did not do the step.
+  - The 36 steps and packages stated in the held-out papers: 15, 14 and 14 given. Not given because the paper does
+    the step in more than one way: 8, 9 and 9. Not given because one paper's quotes do not match the PDF's text:
+    6 each.
+  - Cost, 20 papers in 43 runs: 9 to 35 calls and 1.0 to 3.2 minutes a paper. The token counts come to $0.31 to
+    $1.01 a paper at Claude Sonnet 5.5's price ($2 in, $10 out per million). The runs were on the author's plan.
+- **Found while writing, not changed:**
+  - With GROBID the text in tables does not reach the model: 0 of 46 tables in the 86 papers read so far, and 3 of
+    505 captions. The README says so.
+  - Every report still marks most rows "unvalidated", though every row now has labels (`cobidas.VALIDATED_ROWS`,
+    `DIAGNOSTIC_ROWS`). The README says so.
+- **Checks:** every number and the example compared by script with the stored rows and the stored report;
+  extractor_mvp 2,772 passed (2 skipped), root 376; pre-commit clean.
+
+Notes (gitignored): `extractor_mvp/results/readme_example_2026-12-24/`.
+
+Commits here: `4ab855d`, then this entry.
