@@ -23,11 +23,27 @@ classifiers = [
 ]
 dependencies = [
     "pydantic>=2.13.4,<3",
-    "fmri-defaults-kb",
+    # The knowledge base, at one exact commit: its data decides what a report infers, so every install
+    # of one version of this tool reads the same data. To move to newer data, change the commit here
+    # and run `uv lock` in this folder and in extractor_mvp.
+    "fmri-defaults-kb @ git+https://github.com/jae7cho/fmri-defaults-kb@b0f46aa2a0ab1f951e7e07807babf992e6e3d7bb",
+    # The rest is aespa-report's (extractor_mvp). Exact versions for the three that decide what the
+    # model is asked and how its answer is read: these are the ones the tool is tested with.
+    "litellm==1.87.1",
+    "instructor==1.15.1",
+    # litellm's Bedrock transport. litellm imports it on the first Bedrock call, so without it only a
+    # Bedrock model fails, and only then.
+    "boto3>=1.34",
+    # Reads the PDF when GROBID is not running, and the DOI and creation date always. pdf_loader imports
+    # it inside a try, so without it every PDF fails with "pypdf returned no text", which blames the PDF.
+    # Exact, because its text differs between releases: 7.4.2 gives other text than 6.13.0 for 51 of 55
+    # local PDFs, by under 1% of its length (2026-12-24).
+    "pypdf==6.13.0",
 ]
 
-[tool.uv.sources]
-fmri-defaults-kb = { path = "../fmri-defaults-kb", editable = true }
+[project.scripts]
+# One PDF in, one COBIDAS completeness report out. See extractor_mvp/src/extractor_mvp/report.py.
+aespa-report = "extractor_mvp.report:main"
 
 [project.optional-dependencies]
 dev = [
@@ -43,8 +59,11 @@ docs = []
 [project.urls]
 Repository = "https://github.com/jae7cho/fmri-repro-agent"
 
+[tool.hatch.metadata]
+allow-direct-references = true # the knowledge base above
+
 [tool.hatch.build.targets.wheel]
-packages = ["src/fmri_repro"]
+packages = ["src/fmri_repro", "extractor_mvp/src/extractor_mvp"]
 
 [tool.ruff]
 target-version = "py312"
@@ -71,9 +90,6 @@ addopts = "-ra --strict-markers"
 
 [dependency-groups]
 dev = [
-    "instructor==1.15.1",
-    "litellm==1.87.1",
     "openpyxl>=3.1.5",
     "pandas>=3.0.3",
-    "pypdf>=6.13.0",
 ]

@@ -50,7 +50,18 @@ GROBID_IMAGE_ENV = "AESPA_GROBID_IMAGE"
 GROBID_CACHE_ENV = "AESPA_GROBID_CACHE"
 DEFAULT_URL = "http://localhost:8070"
 DEFAULT_IMAGE = "crf"
-DEFAULT_CACHE = Path(__file__).resolve().parents[2] / ".grobid_cache"
+
+
+def _default_cache(module: Path) -> Path:
+    """Beside the code in a checkout. In an installed copy that folder is Python's own ``lib/``, so the
+    cache is the user's instead, next to ``paper_dates``'s."""
+    checkout = module.resolve().parents[2]
+    if (checkout / "pyproject.toml").is_file():
+        return checkout / ".grobid_cache"
+    return Path(os.environ.get("AESPA_CACHE_DIR", Path.home() / ".cache" / "aespa")) / "grobid"
+
+
+DEFAULT_CACHE = _default_cache(Path(__file__))
 
 PYPDF = "pypdf"
 

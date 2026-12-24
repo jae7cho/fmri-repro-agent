@@ -14,6 +14,47 @@ The motivation is the well-documented reproducibility crisis in fMRI: methods se
 
 Pre-alpha. MVP in development. APIs, file layouts, and agent topology will change without notice.
 
+The part that runs today is `aespa-report`. It reads one paper and reports, for each preprocessing item in COBIDAS Table D.3, whether the paper states it, defers it to a citation or a named pipeline, or leaves it out, with the paper's own words beside every value taken from it.
+
+## Install
+
+`aespa-report` needs Python 3.12 or later and git.
+
+```bash
+uv tool install "git+https://github.com/jae7cho/fmri-repro-agent"
+```
+
+`pipx install` takes the same address, and so does `pip install` inside a virtual environment. The [knowledge base](https://github.com/jae7cho/fmri-defaults-kb) is installed with it, at the commit this version was tested with.
+
+**A model key is required.** Every run sends the paper's text to a language model and is billed to your account. The default model is Claude Sonnet 5.5 through the Anthropic API, and `--model` takes any [LiteLLM](https://docs.litellm.ai/docs/providers) model id.
+
+```bash
+export ANTHROPIC_API_KEY=your-key
+```
+
+**GROBID is recommended.** It reads the PDF's structure, and it is the reader this version was tested with. If no server is running, the PDF is read with pypdf and the run record says so.
+
+```bash
+docker run -d --name grobid -p 8070:8070 lfoppiano/grobid:0.9.1-crf
+```
+
+## Run
+
+```bash
+aespa-report paper.pdf --output paper.md
+```
+
+This writes the report (`paper.md`), the run record with every value, quote, and model call (`paper.record.json`), and an outline of the reconstructed preprocessing (`paper.preproc.txt`).
+
+To run with every library at its tested version, use the lock file:
+
+```bash
+git clone https://github.com/jae7cho/fmri-repro-agent
+cd fmri-repro-agent/extractor_mvp
+uv sync --frozen
+uv run aespa-report paper.pdf --output paper.md
+```
+
 ## Scope
 
 In scope: task-based fMRI, resting-state fMRI, naturalistic-stimulus fMRI at standard field strengths (1.5T / 3T) using BOLD contrast.

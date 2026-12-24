@@ -12,23 +12,33 @@ For now:
 
 ## Development environment
 
-The repository holds two Python packages with separate virtual environments, and only one of
-them can run a batch.
+The repository builds one Python package from two code folders: `src/fmri_repro` (the schema) and
+`extractor_mvp/src/extractor_mvp` (the extractor behind `aespa-report`). The package, its runtime
+dependencies, and the command are defined in the root `pyproject.toml`. Each folder has its own
+development environment, and both install the package from the checkout:
 
-| Interpreter | Package it installs | Reaches Bedrock |
+| Interpreter | Set up with | Used for |
 |---|---|---|
-| `extractor_mvp/.venv/bin/python` | `extractor_mvp` (the MVP extractor) | yes, `boto3` present |
-| `.venv/bin/python` (repository root) | `fmri_repro` (the schema package) | no, `boto3` absent |
+| `extractor_mvp/.venv/bin/python` | `cd extractor_mvp && uv sync --all-extras` | the extractor: its tests and batches |
+| `.venv/bin/python` (repository root) | `uv sync --all-extras` | the schema's tests, the label scripts, the git hooks |
 
-`import extractor_mvp` succeeds under both, which is the trap. Under the root environment it
-resolves as a namespace package with `__file__` set to `None`, so nothing fails at import and a
-batch run instead dies at the first model call.
+### The knowledge base
+
+[fmri-defaults-kb](https://github.com/jae7cho/fmri-defaults-kb) is installed from GitHub at the commit
+named in the root `pyproject.toml`. A checkout of it beside this one is not read. To try local changes
+to its data, point to that checkout's data folder:
+
+```bash
+export FMRI_DEFAULTS_KB_PATH=/path/to/fmri-defaults-kb/kb
+```
+
+To move to a newer commit, push the knowledge base, change the commit in the root `pyproject.toml`, run
+`uv lock` in the root and in `extractor_mvp`, and commit the three files together.
 
 ### The shell's `grep` can hide `results/` from you
 
-A second environment fact that silently changes a result, the same class as the interpreter trap
-above: in some shells here `grep` is a **function** that filters git-ignored paths on a recursive
-search from a directory. Measured:
+An environment fact that silently changes a result: in some shells here `grep` is a **function** that
+filters git-ignored paths on a recursive search from a directory. Measured:
 
 ```
 grep -rl 'no_base_pipeline_named' .            ->   0 hits under results/
@@ -60,8 +70,8 @@ Batch configs live in `extractor_mvp/configs/` and are tracked. Run output goes 
 cd extractor_mvp && uv sync --all-extras --frozen && uv run pytest -m "not live" --cov=extractor_mvp --cov-report=term-missing --cov-fail-under=70
 ```
 
-Those are the `extractor-mvp` job's own two steps, verbatim from `.github/workflows/ci.yml:89-91` and
-`:102-104`. Use both. A green result from any other invocation is not evidence that CI is green.
+Those are the `extractor-mvp` job's own two steps, verbatim from `.github/workflows/ci.yml`. Use both. A
+green result from any other invocation is not evidence that CI is green.
 
 **The `uv sync --all-extras` step is not optional, and leaving it out reproduces the bug this section
 was written about.** `pandas` is declared in `[project.optional-dependencies] dev` — an *extra*. A bare

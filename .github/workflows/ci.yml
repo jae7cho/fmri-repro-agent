@@ -13,12 +13,6 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  # Pin the fmri-defaults-kb sibling checkout for reproducible CI (its editable
-  # path contents aren't captured by uv.lock). Bump this SHA when this repo needs
-  # newer KB contents.
-  KB_REF: 12a82e3ad76b8c72251a6f4ece819c5abd3bd173
-
 jobs:
   lint-and-test:
     runs-on: ubuntu-latest
@@ -26,14 +20,6 @@ jobs:
       - uses: actions/checkout@v6
         with:
           path: fmri-repro-agent
-      # Sibling path dependency: uv.sources maps fmri-defaults-kb to
-      # ../fmri-defaults-kb, so it must be checked out next to the main repo for
-      # `uv sync --frozen` to resolve the editable path in CI.
-      - uses: actions/checkout@v6
-        with:
-          repository: jae7cho/fmri-defaults-kb
-          path: fmri-defaults-kb
-          ref: ${{ env.KB_REF }}
       - uses: astral-sh/setup-uv@v8.1.0
         with:
           enable-cache: true
@@ -67,14 +53,6 @@ jobs:
       - uses: actions/checkout@v6
         with:
           path: fmri-repro-agent
-      # extractor_mvp depends on fmri-repro-agent (path=..) which depends on
-      # fmri-defaults-kb (path=../../fmri-defaults-kb); check out the sibling so
-      # the editable path chain resolves.
-      - uses: actions/checkout@v6
-        with:
-          repository: jae7cho/fmri-defaults-kb
-          path: fmri-defaults-kb
-          ref: ${{ env.KB_REF }}
       - uses: astral-sh/setup-uv@v8.1.0
         with:
           enable-cache: true
@@ -102,3 +80,24 @@ jobs:
       - name: Pytest (offline)
         working-directory: fmri-repro-agent/extractor_mvp
         run: uv run pytest -m "not live" --cov=extractor_mvp --cov-report=term-missing --cov-fail-under=70
+
+  # What a new user does: an ordinary install, with no lock file and nothing checked out beside it. The
+  # jobs above use the development environments, which read the code and data from a checkout and so
+  # cannot see a file or a dependency missing from the package.
+  install:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: pip install .
+      - name: Run it outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          aespa-report --help
+          python -c "from fmri_defaults_kb.tools import load_tool_documents; assert load_tool_documents()"

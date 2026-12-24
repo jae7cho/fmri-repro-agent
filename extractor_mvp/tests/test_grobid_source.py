@@ -27,6 +27,28 @@ def _vis(tei: bytes) -> str:
     return flatten_tei(tei).replace(CITATION_OPEN, "").replace(CITATION_CLOSE, "")
 
 
+# --- where the TEI is kept ------------------------------------------------------------------------
+
+
+def test_the_cache_is_beside_a_checkout_and_in_the_users_folder_for_an_installed_copy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """2026-12-24: from an installed copy the old default was a folder inside Python's own ``lib/``."""
+    checkout = tmp_path / "extractor_mvp"
+    checkout.mkdir()
+    (checkout / "pyproject.toml").touch()
+    module = checkout / "src" / "extractor_mvp" / "grobid_source.py"
+    assert gs._default_cache(module) == checkout.resolve() / ".grobid_cache"
+
+    monkeypatch.setenv("AESPA_CACHE_DIR", str(tmp_path / "mine"))
+    installed = tmp_path / "lib" / "python3.12" / "site-packages" / "extractor_mvp"
+    assert gs._default_cache(installed / "grobid_source.py") == tmp_path / "mine" / "grobid"
+    monkeypatch.delenv("AESPA_CACHE_DIR")
+    assert gs._default_cache(installed / "grobid_source.py") == (
+        Path.home() / ".cache" / "aespa" / "grobid"
+    )
+
+
 # --- the flattener --------------------------------------------------------------------------------
 
 
