@@ -5,14 +5,14 @@ build-backend = "hatchling.build"
 [project]
 name = "fmri-repro-agent"
 version = "0.0.1"
-description = "An LLM-based agentic tool that ingests a published fMRI research paper (PDF) and emits a ready-to-run replication package."
+description = "Reads the PDF of an fMRI paper and reports which preprocessing steps and settings the paper states, which it defers to a citation or a named pipeline, and which it leaves out."
 readme = "README.md"
 requires-python = ">=3.12,<3.14" # litellm 1.87.1 does not support 3.14, and pip refuses it there
 license = "Apache-2.0"
 authors = [
     { name = "Jae Wook Cho", email = "jae7cho@gmail.com" },
 ]
-keywords = ["fmri", "neuroimaging", "reproducibility", "bids", "fmriprep", "llm", "agent"]
+keywords = ["fmri", "neuroimaging", "reproducibility", "cobidas", "preprocessing", "llm"]
 classifiers = [
     "Development Status :: 2 - Pre-Alpha",
     "Intended Audience :: Science/Research",

@@ -1,44 +1,45 @@
 # extractor_mvp
 
-The minimum viable end-to-end Methods Extractor: parsed paper **text in**, typed
-**`ProvenancedField` values out** with character-offset spans into the source text.
-Single-pipeline, single-pass. The floor that proves the grounding loop closes.
+The extractor behind `aespa-report`. It turns the text of an fMRI paper into preprocessing steps and settings, each with a quote from the paper, and writes the report. The [main README](../README.md) covers installation, use, how to read a report, and the test results.
 
-## Loop
+## Development
 
-1. `ParsedPaper(text=...)` — canonical text (pdftotext/pypdf output or manual slice).
-2. One LLM call returns `(value, verbatim_quote)` per field (Instructor + LiteLLM, JSON mode).
-3. `resolve_quote()` string-searches the quote in `text` → `Span(start, end)` — so the
-   span literally contains the value (Tier-1-consistent by construction).
-4. Each field becomes `Extracted(value, spans=[span], confidence=0.8)` if value validates
-   AND quote resolves; otherwise `MissingFromPaper` with the reason on the coupled
-   `LeftMissing` inference arm (+ a diagnostic). Spans are never fabricated.
-
-## Deliberately deferred (post-abstract Methods Extractor thread)
-
-PDF parsing / Marker, multi-acquisition partitioning (Fork C), `DeferredToCitation`
-reasoning (Fork B), self-critique iteration (Fork D), cross-validation (Fork A),
-confidence calibration, section/table/figure handling. `bandpass` is also skipped
-for the MVP. If a field is unstated, the MVP returns `MissingFromPaper`, **not**
-`DeferredToCitation` — note this limitation when citing.
-
-## Run
+The package is built from the folder above, together with `src/fmri_repro`. The `pyproject.toml` here sets up the extractor's development environment:
 
 ```bash
-python -m extractor_mvp.demo --text examples/schwartz_2018_methods.txt \
-  --model bedrock/us.anthropic.claude-sonnet-4-5-20250929-v1:0 --output results/schwartz_2018.json
+cd extractor_mvp
+uv sync --all-extras
+uv run pytest -m "not live"
 ```
+
+[CONTRIBUTING.md](../CONTRIBUTING.md) has the details.
+
+## Code
+
+`full_report.py` takes one paper through these modules of `src/extractor_mvp/`, in this order:
+
+| Module | What it does |
+|---|---|
+| `grobid_source.py`, `pdf_loader.py` | Turn the PDF into text, with GROBID or pypdf |
+| `methods_finder.py` | Finds the methods section by its heading |
+| `fmri_gate.py` | Asks whether the paper has BOLD fMRI data |
+| `extractor.py`, `coverage_extractor.py` | Extract the steps, their settings, and the software, each with a quote |
+| `span_resolver.py`, `quote_support.py` | Find each quote in the text, and check that it supports its value |
+| `verifier.py` | The checking pass: a second reading of the extracted values |
+| `citation_hop.py` | Reads a step in the cited paper it is left to |
+| `software_scan.py` | Finds the tools the knowledge base knows, and asks what each was used for |
+| `resolution_call.py` | Matches the paper's pipeline and realignment tool to the knowledge base |
+| `dataset_steps.py` | Asks which steps were applied to each dataset, and by whom |
+| `cobidas.py`, `render.py`, `pseudocode.py` | Write the checklist rows, the report, and the outline |
+
+`scripts/` holds the scorers, which `score_arms.py` runs together, the script that builds the NARPS test (`narps.py`), and one-off checks. `configs/` holds the settings of past batch runs. `results/` is for run output and `citation_cache/` for the batch runner's cited papers. Git ignores the contents of both.
 
 ## Text source
 
-`batch.load_text` reads a PDF through GROBID by default (since 2026-11-08,
-`docs/findings/grobid_rerun_v1.md`). The expected server is the CRF image:
+`batch.load_text` reads a PDF through GROBID. It falls back to pypdf when no server answers, or when GROBID returns far less text than pypdf. The tested server is the CRF image:
 
 ```bash
 docker run -d --name grobid -p 8070:8070 lfoppiano/grobid:0.9.1-crf
 ```
 
-When the server is unreachable the paper is read with pypdf and the record's
-`text_source.text_source_fallback` says why. `--text-source pypdf` (aespa-report) or
-`AESPA_TEXT_SOURCE=pypdf` reads with pypdf directly. Every record names its source in
-`text_source.text_source` (`grobid-0.9.1-crf` or `pypdf`).
+`--text-source pypdf`, or `AESPA_TEXT_SOURCE=pypdf`, reads with pypdf directly. In the run record, `text_source.text_source` names the source used (`grobid-0.9.1-crf` or `pypdf`), and `text_source.text_source_fallback` says why GROBID was not used. [grobid_rerun_v1.md](../docs/findings/grobid_rerun_v1.md) compares the two.
