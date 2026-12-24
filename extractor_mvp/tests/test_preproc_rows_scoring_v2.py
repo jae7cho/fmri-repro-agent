@@ -128,7 +128,8 @@ def test_gradient_values_only_when_the_records_source_is_gradient_nonlinearity()
     _set(rec, "distortion_correction", "tool", [_term("gradunwarp")], "Gradunwarp was applied.")
     _set(rec, "distortion_correction", "source", [_term("susceptibility_fieldmap")], "Fieldmap.")
     view = v2.gradient_view(rec)
-    assert view.values == {} and view.state == "reported"  # the report's row reads the whole step
+    # 2026-12-23: the report's gradient row no longer counts a field-map correction (cobidas)
+    assert view.values == {} and view.state == "not_reported"
     out = v2.compare({"method": None, "tool": "gradunwarp"}, view)
     assert out["tool"] == "record has no value"
     _set(

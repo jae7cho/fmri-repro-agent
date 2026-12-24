@@ -10,7 +10,13 @@ import pytest
 
 import extractor_mvp.batch as batch
 from conftest import _FILLER, _canned_payload, stub_client
-from extractor_mvp.cobidas import assess_coverage, kind_state, pipeline_rule_note, row_state
+from extractor_mvp.cobidas import (
+    assess_coverage,
+    kind_state,
+    mapped_rows,
+    pipeline_rule_note,
+    row_state,
+)
 from extractor_mvp.extraction_result import FieldExtractionResult
 from extractor_mvp.extractor import extract
 from extractor_mvp.pipeline_steps import PIPELINE_STEPS, STEPS, performs, pipelines_named
@@ -115,6 +121,30 @@ def test_the_report_rows_follow_and_the_gradient_row_reads_its_own_step() -> Non
     assert cov["gradient_distortion_correction"].addressed is False
     assert row_state(cov["brain_extraction"], rows) == "deferred"
     assert cov["brain_extraction"].addressed is True
+
+
+def test_a_field_map_correction_leaves_the_gradient_row_to_the_named_pipeline() -> None:
+    """2026-12-23: a paper that reports its field-map correction and names a pipeline. The gradient
+    row is read as if the step were silent: deferred where the pipeline corrects for it (HCP), not
+    reported where it does not (fMRIPrep)."""
+    k = "distortion_correction"
+    for pipeline, want, note in (
+        (
+            "hcp_minimal",
+            "deferred",
+            "not stated in the paper; the pipeline it names performs this step",
+        ),
+        ("fmriprep", "not_reported", None),
+    ):
+        rows = [
+            _row(k, "performed", EXTRACTED, value=True, pipelines=(pipeline,)),
+            _row(k, "source", EXTRACTED, value=["susceptibility_fieldmap"], pipelines=(pipeline,)),
+        ]
+        cov = {rc.row.row_id: rc for rc in assess_coverage(rows, None)}
+        rc = cov["gradient_distortion_correction"]
+        assert row_state(rc, rows) == want and rc.addressed is (want == "deferred")
+        assert pipeline_rule_note(want, mapped_rows(rc, rows), rc.row.row_id) == note
+        assert row_state(cov[k], rows) == "reported"
 
 
 def test_a_state_the_rule_decided_says_why_and_any_other_state_says_nothing() -> None:

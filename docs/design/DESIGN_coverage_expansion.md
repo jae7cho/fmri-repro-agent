@@ -254,7 +254,12 @@ committed text of this line said thirty-nine; the table above sums to 2 + 6 + 3 
 `distortion_correction` (R1): `source = gradient_nonlinearity` is the gradient case, and the
 registry keeps both rows mapped to the one kind (`cobidas.py:60-69`), so a report on that kind
 credits both rows — recorded, and the single-row credit test in C names this pair as the one
-documented exception.
+documented exception. *(Changed 2026-12-23, the author: "fix the gradient distortion". The rows
+still share the kind, but the gradient row now counts the step's extracted fields only when its
+source or method names gradient nonlinearity, or when the paper says no distortion correction was
+done: `cobidas._gradient_rows`. A field-map correction credits the distortion row alone. The docstring
+of `scripts/preproc_rows_scoring_v2.py` still says the row reads the whole step; that file is pinned, so
+it stays as it was.)*
 
 ### B2. `performed` first (R2)
 
@@ -405,7 +410,7 @@ is read from the record, not from `_assemble`. Negative control: `--against d31e
   each per paper; the per-acquisition path makes none of the three extra calls (counter asserted).
 - Each D.3 row maps to exactly one set of kinds; a synthetic record with one row's `performed`
   EXTRACTED credits only that row — except the gradient/distortion pair, which shares a kind and is
-  asserted to move together.
+  asserted to move together (until 2026-12-23; see B1).
 - A `performed = no` record: the row addressed, the parameters `step_not_performed`, the header's
   segment present, the row line `performed: no`.
 - Support failures by type: a term whose alias is not in the quote, a number not in the quote, free

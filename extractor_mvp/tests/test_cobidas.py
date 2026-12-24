@@ -768,6 +768,66 @@ def _states(kind: str, rows: list[FieldRow]) -> str:
     return kind_state(rows)
 
 
+def test_the_gradient_row_reads_only_what_the_step_says_of_gradient_nonlinearity() -> None:
+    """2026-12-23: both distortion rows read the one step. The gradient row counts its extracted
+    fields only where the source or the method names gradient nonlinearity; the other row is as it
+    was. The first case is the common one in the stored records: every field extracted."""
+    from extractor_mvp.cobidas import mapped_rows, row_state
+    from extractor_mvp.render import VariantRow
+
+    k, yes, gone = "distortion_correction", "EXTRACTED", "MISSING_FROM_PAPER"
+    field_map, gradient = [_term("susceptibility_fieldmap")], [_term("gradient_nonlinearity")]
+
+    def step(source: FieldRow, method: FieldRow, performed: object = True) -> list[FieldRow]:
+        return [_step(k, "performed", yes, value=performed), source, method]
+
+    def source(status: str, reason: str | None = None, value: object = None) -> FieldRow:
+        return _step(k, "source", status, reason, value)
+
+    def method(status: str, reason: str | None = None, value: object = None) -> FieldRow:
+        return _step(k, "method", status, reason, value)
+
+    differs = source("VARIED")
+    differs.variants = [
+        VariantRow("HCP", True, gradient, "a"),
+        VariantRow("X", True, field_map, "b"),
+    ]
+    from_kb = source(gone, _NS, gradient)  # a default AESPA filled: the paper does not state it
+    from_kb.state = "INFERRED_DEFAULT"
+    for rows, want, other in (
+        (step(source(yes, value=field_map), method(yes)), "not_reported", "reported"),
+        (step(source(gone, _NS), method(gone, _NS)), "not_reported", "reported"),
+        (step(source(gone, _NS), method(yes)), "not_reported", "reported"),
+        (step(from_kb, method(gone, _NS)), "not_reported", "reported"),
+        (step(source(yes, value=[*field_map, *gradient]), method(yes)), "reported", "reported"),
+        (step(differs, method(gone, _NS)), "reported", "reported"),
+        (
+            step(source(gone, _NS), method(yes, value=[_term("gradient_nonlinearity_correction")])),
+            "reported",
+            "reported",
+        ),
+        (
+            step(source("DEFERRED_TO_CITATION"), method("DEFERRED_TO_CITATION")),
+            "deferred",
+            "reported",
+        ),
+        (
+            step(source(gone, "value_unsupported_by_quote"), method(gone, _NS)),
+            "unverifiable",
+            "reported",
+        ),
+        (step(source(gone, _NS), method(gone, _NS), False), "performed_no", "performed_no"),
+    ):
+        cov = _by_id(assess_coverage(rows, None))
+        rc = cov["gradient_distortion_correction"]
+        assert (row_state(rc, rows), row_state(cov[k], rows)) == (want, other)
+        assert rc.addressed == (want in ("reported", "deferred", "performed_no"))
+        assert rc.covered_by_extractor == (want != "unverifiable")
+        shown = [r for r in mapped_rows(rc, rows) if r.extraction_status in (yes, "VARIED")]
+        assert bool(shown) == (want in ("reported", "performed_no")), want
+        assert mapped_rows(cov[k], rows) == rows  # the other row, and the record, are untouched
+
+
 def test_segmentation_partial_without_method_and_its_report_row_agrees() -> None:
     from extractor_mvp.cobidas import kind_state, row_state
 

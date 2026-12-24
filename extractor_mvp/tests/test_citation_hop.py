@@ -222,6 +222,25 @@ def test_the_scope_skips_rows_the_citing_paper_reports_and_asks_the_software() -
     assert "motion_correction" in scope["rows_outside_calls"]  # control: a row no call carries
 
 
+def test_a_reported_field_map_correction_is_not_asked_of_the_cited_paper() -> None:
+    """2026-12-23: the gradient row, not reported beside a field-map correction, does not reopen
+    the step; a step the citing paper leaves out is asked under the distortion row."""
+
+    def asked(**spatial: FieldExtractionResult) -> dict[str, str]:
+        scope = hop_scope(_citing_prep(**spatial), "Doe et al. (2019)")
+        return {
+            a["field"]: a["why"]
+            for a in scope["asked"]
+            if a["field"].startswith("distortion_correction.")
+        }
+
+    silent = asked()
+    assert "distortion_correction.source" in silent
+    assert set(silent.values()) == {"row not reported: distortion_correction"}
+    yes = FieldExtractionResult(status="extracted", value="yes", verbatim_quote=_SMOOTH)
+    assert asked(distortion_performed=yes) == {}
+
+
 # --- the hop end to end -------------------------------------------------------------------------
 
 

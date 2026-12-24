@@ -251,9 +251,33 @@ def test_a_single_row_run_credits_only_that_row() -> None:
         # reference slice or interpolation is partial, by the Software row's convention)
         addressed = {r for r, rc in _coverage(prep).items() if rc.addressed or rc.partial}
         expected = {rid}
-        if rid in ("gradient_distortion_correction", "distortion_correction"):
-            expected = {"gradient_distortion_correction", "distortion_correction"}
+        if rid == "gradient_distortion_correction":
+            # 2026-12-23: the pair shares a step; ``performed`` alone names no gradient correction
+            expected = {"distortion_correction"}
         assert addressed == expected, (rid, addressed)
+
+
+def test_the_report_credits_the_gradient_row_only_with_a_gradient_correction() -> None:
+    """2026-12-23 (the author: "fix the gradient distortion"): a field-map correction is the
+    distortion row's alone; a correction for gradient nonlinearity is on both rows, as before."""
+
+    def lines(source: str, quote: str) -> tuple[str, str]:
+        prep = _run(
+            spatial=SpatialExtraction(
+                distortion_performed=_ex("yes", quote), distortion_source=_ex(source, quote)
+            )
+        )
+        rows = render.to_cobidas_coverage(prep).split("### Rows", 1)[1].splitlines()
+        [gradient] = [x for x in rows if x.startswith("- Gradient distortion correction [")]
+        [field] = [x for x in rows if x.startswith("- Distortion correction [")]
+        return gradient, field
+
+    gradient, field = lines("field map", _S["inhomo"])
+    assert gradient.endswith("— not reported"), gradient  # no value and no quote beside it
+    assert "— reported: performed = True; source = " in field and _S["inhomo"][:40] in field
+    gradient, field = lines("gradient nonlinearities", _S["gradnl"])
+    for line in (gradient, field):
+        assert "— reported: performed = True; source = " in line and _S["gradnl"][:40] in line
 
 
 # ---------------------------------------------------------------------------

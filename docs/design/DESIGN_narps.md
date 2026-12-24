@@ -296,3 +296,44 @@ up first; every label sheet unchanged).
 | All label rows (of 1,529) | 1,134 | 1,130 | 1,133 |
 
 The frozen score (1,066 and 1,061 of 1,531) stays the headline. These are post hoc.
+
+## The gradient fix, and a second draw on the current prompts (post hoc, 2026-12-23)
+
+The author: "fix the gradient distortion - then re-run all needed on my claude plan".
+
+- **The fault**, left open on 2026-12-08: the report's two distortion rows read one step of the record, so a
+  field-map correction was credited as gradient distortion correction too. The gradient row now counts the
+  step's extracted fields only when its source or method names gradient nonlinearity, or when the text says
+  no distortion correction was done (`cobidas._gradient_rows`). No prompt changed and no row state reaches a
+  prompt, so the stored records were scored again, not run again.
+- **Second draw** of the 70 teams at `8f15706` plus this fix, Sonnet 5.5 through `claude -p` on the author's
+  Claude plan, 1,633 calls, 0 failed. "Frozen prompts" are the two draws of 2026-12-22, "current" the draw of
+  `e0954ae` and this one. All on the key of 2026-12-23.
+
+| | frozen prompts 1 | frozen prompts 2 | current 1 | current 2 |
+|---|---|---|---|---|
+| All label rows, before the fix (of 1,529) | 1,134 | 1,130 | 1,133 | |
+| All label rows, with the fix (of 1,529) | 1,148 | 1,143 | 1,147 | 1,161 |
+| Gradient distortion card, before (of 70) | 28 | 28 | 27 | |
+| Gradient distortion card, with the fix (of 70) | 42 | 41 | 41 | 40 |
+| Steps the text gives that were found (of 643) | 538 | 532 | 527 | 528 |
+| Steps it does not give, reported anyway, before (of 653) | 44 | 42 | 29 | |
+| Steps it does not give, reported anyway, with the fix (of 653) | 25 | 24 | 10 | 12 |
+| Software (of 252) | 211 | 207 | 199 | 201 |
+
+- **Only this card moved** on the stored records, and no row that agreed was lost.
+- **What is left on the card**, 29 and 30 rows: in 14 and 17 the team answers the gradient box with fMRIPrep's
+  data ("used fmriprep data"), which the key labels deferred; the report says not reported, because
+  fMRIPrep does not do the step (the rule of 2026-11-29 as built). The ruling was on a step the paper does
+  not mention, so which is right here is **open, for the author**; the key has 25 such labels, 18 on this
+  card. In 5 the team says it made no gradient correction, and the record holds another distortion correction
+  (from a field map for four of them); its one step has no place for both.
+- **Software is lower with the current prompts in both draws**, so the earlier reading, that this looks like
+  chance, no longer holds: 41 and 39 packages missed against 31 and 33, four rows lost in both draws and none
+  gained. The packages follow no pattern, and the 17 papers go the other way (44 and 43 to 47 and 48 of 67).
+  Not explained.
+- **Checks with no model of ours in the key**, the same in both current draws: smoothing width 70 of 70 teams
+  (62 widths equal, 8 with none on either side) and 22 of 22 reproduced pipelines (19 equal, 3 with none),
+  analysis software 73 of 83.
+
+The frozen score (1,066 and 1,061 of 1,531) stays the headline.

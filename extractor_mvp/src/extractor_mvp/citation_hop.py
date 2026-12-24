@@ -31,7 +31,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from extractor_mvp.cobidas import assess_coverage, mapped_rows, row_state
+from extractor_mvp.cobidas import GRADIENT_ROW, assess_coverage, mapped_rows, row_state
 from extractor_mvp.coverage_extractor import (
     SPATIAL_PROMPT,
     TEMPORAL_VOLUME_PROMPT,
@@ -809,8 +809,8 @@ def hop_scope(
             excluded,
         )
         for rc in coverage:
-            if not rc.row.mandatory or rc.row.row_id == "software":
-                continue
+            if not rc.row.mandatory or rc.row.row_id in ("software", GRADIENT_ROW):
+                continue  # the gradient row's fields are the distortion row's, asked there
             state = row_state(rc, rows)
             if state in ("reported", "partially_reported"):
                 for r in mapped_rows(rc, rows):

@@ -365,6 +365,53 @@ def _row_covered_by_extractor(field_rows: list[Any]) -> bool:  # list[render.Fie
     return any(r.left_missing_reason != _UNTARGETED_REASON for r in field_rows)
 
 
+#: The D.3 row "Gradient distortion correction". It shares the distortion_correction step with the
+#: row "Distortion correction" (R1, 2026-10-28) and reads it through :func:`_gradient_rows`.
+GRADIENT_ROW = "gradient_distortion_correction"
+_GRADIENT_TERMS = frozenset({"gradient_nonlinearity", "gradient_nonlinearity_correction"})
+
+
+def _names_gradient(r: Any) -> bool:
+    """Whether the paper gives gradient nonlinearity as this source or method, for any dataset."""
+    if r.extraction_status not in ("EXTRACTED", "VARIED"):
+        return False
+    if not r.path.endswith((".source", ".method")):
+        return False
+    values = [r.value, *(v.value for v in r.variants or [])]
+    return any(_terms(v) & _GRADIENT_TERMS for v in values)
+
+
+def _gradient_rows(mapped: list[Any]) -> list[Any]:  # list[render.FieldRow]
+    """The distortion_correction step as the gradient row counts it (2026-12-23, the author: "fix
+    the gradient distortion"). Both distortion rows read the one step, so a field-map correction
+    was credited to this row too.
+
+    The step's extracted fields count here when its source or method names gradient nonlinearity,
+    or when the paper says that no distortion correction was done. Otherwise they describe another
+    correction, or one whose cause the paper does not give, and are read as not stated. Deferred
+    and unverifiable fields keep their status, so the rules for those states still apply."""
+    none_done = any(
+        r.path.endswith(".performed") and _status(r) == "EXTRACTED" and r.value is False
+        for r in mapped
+    )
+    if none_done or any(_names_gradient(r) for r in mapped):
+        return mapped
+    return [
+        dataclasses.replace(
+            r,
+            state="MISSING_FROM_PAPER",
+            extraction_status="MISSING_FROM_PAPER",
+            value=None,
+            span_text=None,
+            variants=None,
+            left_missing_reason=_NOT_STATED_REASON,
+        )
+        if _status(r) == "EXTRACTED"
+        else r
+        for r in mapped
+    ]
+
+
 def _software_coverage(
     base_row: Any, version_extraction_status: str | None
 ) -> tuple[bool, bool, bool]:
@@ -580,6 +627,8 @@ def assess_coverage(
                 addressed, covered, unverifiable = False, False, True
         else:
             mapped = [r for k in cr.spec_kinds for r in by_kind.get(k, [])]
+            if cr.row_id == GRADIENT_ROW:
+                mapped = _gradient_rows(mapped)
             # PRECEDENCE, ruled 2026-10-19 (DELTA_conditional_row_unverifiable.md §2): addressed,
             # then unverifiable, then not reported. Unverifiable outranks not-reported because the
             # failed quote may be exactly where the paper reported the step — so claiming the paper
@@ -674,10 +723,11 @@ def is_expanded(preprocessing: Any) -> bool:
 
 def mapped_rows(rc: RowCoverage, rows: list[Any]) -> list[Any]:  # list[render.FieldRow]
     """The flattened rows a D.3 row is read from: the base_pipeline rows for Software, else the rows
-    of the row's spec kinds."""
+    of the row's spec kinds (for the gradient row, as :func:`_gradient_rows` counts them)."""
     if rc.row.row_id == "software":
         return [r for r in rows if r.group == "base_pipeline"]
-    return [r for r in rows if r.group in rc.row.spec_kinds]
+    mapped = [r for r in rows if r.group in rc.row.spec_kinds]
+    return _gradient_rows(mapped) if rc.row.row_id == GRADIENT_ROW else mapped
 
 
 def _by_pipeline(state: str, rows: list[Any], row_id: str | None = None) -> str:
