@@ -7240,3 +7240,43 @@ The work ran on 2026-12-23.
 Notes (gitignored): `extractor_mvp/results/fix22_gradient_row_2026-12-23/`.
 
 Commits here: `2daf536`, then this entry.
+
+---
+
+## 2026-12-24 (2) — the tool installs from GitHub with one command
+
+Committed under the author's override of the working-hours hook (ALLOW_WORKHOURS_COMMIT=1).
+
+**Standing instruction (dated 2026-12-24, the author's):** "override always until jan 3". Commits and pushes are
+allowed during work hours, with the variable above, through 2027-01-03. From 2027-01-04 the Mon–Fri 09:00–17:00
+America/New_York block applies again. Recorded once, here.
+
+- The author: "okay now make the tool installable".
+- **Before:** no route worked on a fresh copy. `uv` looked for the knowledge base in a folder beside this one,
+  `pip` for `fmri-repro-agent` on PyPI, and an ordinary install of the knowledge base had none of its data
+  (fixed there, `b0f46aa`).
+- **One package.** The root `pyproject.toml` builds `fmri_repro` and `extractor_mvp` together, with the runtime
+  dependencies and the `aespa-report` command. `extractor_mvp/pyproject.toml` is now only the extractor's
+  development environment.
+- **The knowledge base is pinned** to `b0f46aa` in the root `pyproject.toml`, in place of the folder beside this
+  one and of CI's `KB_REF`. Its data is that of `05f202f`, which local runs have read since 2026-11-24; CI had
+  been on `12a82e3`. A local checkout is read only when `FMRI_DEFAULTS_KB_PATH` points to it (CONTRIBUTING).
+- **Exact versions** of litellm, instructor and pypdf, as in the lock files. A fresh install took pypdf 7.4.2,
+  whose text differs from 6.13.0's for 51 of 55 local PDFs.
+- **Python 3.12 and 3.13 only.** litellm 1.87.1 does not support 3.14. The first push (`ae28379`) allowed it, and
+  CI's new job failed there: `pip` keeps that limit and `uv` ignores it, so the local check, which used `uv` on
+  3.14, had passed. Fixed in `55f1812`.
+- **GROBID's cache** of an installed copy is `~/.cache/aespa/grobid`; it would have been inside Python's own
+  `lib/`. A checkout keeps its own.
+- **CI:** a third job installs with `pip` on 3.12 and 3.13, runs the command outside the checkout, and runs the
+  extractor's tests on the installed copy.
+- **Checked** in an empty home with no keys: the README's three routes from GitHub (`uv tool`, `pip`, clone and
+  lock file). In the first two the 119 source and data files equal the pushed ones. The extractor's tests pass on
+  `pip` installs of the same tree on 3.12 and 3.13 (2,770 passed, 4 skipped).
+- **One paper** (schwartz_2018) read from an installed copy on the author's Claude plan: 15 calls, 0 failed. Its 15
+  report rows equal those of both stored draws, though it was read with pypdf (no GROBID server) and they with
+  GROBID. Not run: a paper with an API key.
+- The README has install and run sections; the rest of it still describes the planned system.
+- **Checks:** extractor_mvp 2,772 passed (2 live skipped), root 376; pre-commit clean; CI passed on `55f1812`.
+
+Commits here: `ae28379`, `55f1812`, then this entry.
