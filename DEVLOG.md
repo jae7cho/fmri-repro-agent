@@ -7205,3 +7205,38 @@ Notes (gitignored): `extractor_mvp/results/narps_2026-12-22/` (`labels_v4/`, `gr
 `correct_listed_filters.py`, `count_v4.py`).
 
 Commits here: `b836216` (the three entries of 2026-12-23), then this entry.
+
+---
+
+## 2026-12-24 — the gradient distortion row fixed; the current version on every paper set
+
+Committed under the author's override of the working-hours hook (ALLOW_WORKHOURS_COMMIT=1).
+The work ran on 2026-12-23.
+
+- The author: "fix the gradient distortion - then re-run all needed on my claude plan".
+- **The fault**, left open on 2026-12-08: both D.3 distortion rows read the record's one distortion step, so a
+  field-map correction was credited as gradient distortion correction. The gradient row now counts the
+  step's extracted fields only when its source or method names gradient nonlinearity, or when the paper says
+  no distortion correction was done (`cobidas._gradient_rows`). The citation step skips the gradient row: its
+  fields are the distortion row's. No prompt, schema or pinned scorer changed; the docstring of the pinned
+  `preproc_rows_scoring_v2.py` is out of date on this row.
+- **Stored records scored again, not run again.** 17 papers 267 and 267 to 270 and 270 of 426; NARPS draw 1
+  1,133 to 1,147 of 1,529, and steps reported that the text does not give 29 to 10 of 653. Only that card moved
+  and no row that agreed was lost. Of 113 stored reports 33 change, in the gradient row, its entry in the
+  not-reported list and the header counts.
+- **Run now** at `8f15706` plus this fix, on the author's Claude plan (weekly meter 15% to 16%): the held-out
+  papers on the current prompts for the first time, 42, 42, 41 of 73 (frozen: 41, 41, 43); NARPS draw 2, 1,161
+  of 1,529. 1,730 calls, 1 failed: held-out draw 1 stopped after it and its last two papers were run right
+  after. A second look at both sets, not a blind test; the frozen scores stay the headline.
+- **Software on NARPS is lower with the current prompts in both draws** (199 and 201 against 211 and 207 of 252;
+  the 17 papers rose), which corrects "this looks like chance" in `DESIGN_narps.md`, written on one draw. Not
+  explained.
+- **Open, for the author:** 25 NARPS labels, 18 of them on this row, where the team leaves to fMRIPrep a step it
+  does not do ("used fmriprep data"). The key says deferred; the report says not reported for 18 and 23 of them.
+- **Checks:** extractor_mvp 2,771 passed (2 live skipped), root 376; pre-commit clean. Six tests fail on the
+  code before the fix.
+- Results: `docs/design/DESIGN_narps.md`, last section.
+
+Notes (gitignored): `extractor_mvp/results/fix22_gradient_row_2026-12-23/`.
+
+Commits here: `2daf536`, then this entry.
