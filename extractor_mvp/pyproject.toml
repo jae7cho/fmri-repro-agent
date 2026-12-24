@@ -5,7 +5,7 @@
 name = "extractor-mvp"
 version = "0.0.1"
 description = "Development environment of the extractor behind aespa-report."
-requires-python = ">=3.12"
+requires-python = ">=3.12,<3.14" # as the package's
 dependencies = ["fmri-repro-agent"]
 
 [tool.uv]

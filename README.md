@@ -18,10 +18,10 @@ The part that runs today is `aespa-report`. It reads one paper and reports, for 
 
 ## Install
 
-`aespa-report` needs Python 3.12 or later and git.
+`aespa-report` needs Python 3.12 or 3.13, and git.
 
 ```bash
-uv tool install "git+https://github.com/jae7cho/fmri-repro-agent"
+uv tool install --python 3.12 "git+https://github.com/jae7cho/fmri-repro-agent"
 ```
 
 `pipx install` takes the same address, and so does `pip install` inside a virtual environment. The [knowledge base](https://github.com/jae7cho/fmri-defaults-kb) is installed with it, at the commit this version was tested with.

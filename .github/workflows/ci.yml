@@ -87,17 +87,20 @@ jobs:
   install:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ["3.12", "3.14"]
+        python-version: ["3.12", "3.13"]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install
-        run: pip install .
+        run: pip install . pytest "pandas>=3.0.3"
       - name: Run it outside the checkout
         working-directory: ${{ runner.temp }}
-        run: |
-          aespa-report --help
-          python -c "from fmri_defaults_kb.tools import load_tool_documents; assert load_tool_documents()"
+        run: aespa-report --help
+      # pythonpath= clears the src/ path set in pyproject.toml, so the tests import the installed copy
+      - name: The extractor's tests, on the installed copy
+        working-directory: extractor_mvp
+        run: python -m pytest -q -m "not live" -o pythonpath=
