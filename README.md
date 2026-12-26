@@ -143,7 +143,7 @@ The report is compared with labels, one row per step or software package, with s
 | 3 held-out papers | 41, 41, 43 of 73 | 42, 42, 41 of 73 |
 | 70 NARPS team descriptions | 1,066, 1,061 of 1,531 | 1,147, 1,161 of 1,529 |
 
-The NARPS texts are the answers of 70 teams to a form with one box per step ([Botvinik-Nezer et al., 2020](https://doi.org/10.1038/s41586-020-2314-9)), so they are tidier than a methods section. For the frozen version, the code, the model, and the labels were fixed before the runs. The tool and some NARPS labels were corrected afterward, so only the frozen counts are a blind test.
+The NARPS texts are the answers of 70 teams to a form with one box per step ([Botvinik-Nezer et al., 2020](https://doi.org/10.1038/s41586-020-2314-9)), so they are tidier than a methods section. For the frozen version, the code, the model, and the labels were fixed before the runs. The tool and some NARPS labels were corrected afterward, so only the frozen counts are a blind test. The runs of the current version came before the report gave filter cutoffs stated in seconds, which the scoring does not read.
 
 In the runs of the current version:
 

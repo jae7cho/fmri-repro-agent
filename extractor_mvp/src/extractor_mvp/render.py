@@ -399,6 +399,11 @@ def _deferred_to_pipeline(pf: Any, sentences: list[str]) -> bool:
 # ---------------------------------------------------------------------------
 
 
+#: Two fields for one thing the paper states (2026-12-24, the author: "Fix the cutoffs"): a filter's
+#: cutoff is a band in Hz, or the paper's words in another unit ("128 s").
+_CUTOFF_FIELDS = ("temporal_filtering.effective_band_hz", "temporal_filtering.cutoff")
+
+
 def flatten(preprocessing: Preprocessing) -> list[FieldRow]:
     """Flatten one :class:`Preprocessing` to ordered :class:`FieldRow` rows.
 
@@ -406,7 +411,8 @@ def flatten(preprocessing: Preprocessing) -> list[FieldRow]:
     step in ``steps`` list order. Structural fields — ``applies_to``,
     ``intended_fieldmap``, ``PipelineRef.name``, every ``kind`` literal — emit no
     rows (the step classes declare them in ``STRUCTURAL_FIELDS``; ``kind`` and
-    ``name`` are never provenanced).
+    ``name`` are never provenanced). Nor does the one of :data:`_CUTOFF_FIELDS` the paper does not
+    state, when it states the other: that is no gap.
     """
     rows: list[FieldRow] = []
 
@@ -454,6 +460,11 @@ def flatten(preprocessing: Preprocessing) -> list[FieldRow]:
     for row in rows:
         if row.group != "base_pipeline":
             row.pipelines = pipelines
+
+    cutoff = [r for r in rows if r.path in _CUTOFF_FIELDS]
+    if any(r.extraction_status != "MISSING_FROM_PAPER" for r in cutoff):
+        gaps = {r.path for r in cutoff if r.left_missing_reason == "not_stated_in_text"}
+        rows = [r for r in rows if r.path not in gaps]
     return rows
 
 

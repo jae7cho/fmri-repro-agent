@@ -1196,11 +1196,13 @@ CALL_T_SPECS: tuple[CoverageFieldSpec, ...] = (
 
 #: report v2 §1a (2026-10-29): temporal filtering on call T, beyond COBIDAS. The band is the canonical
 #: ``effective_band_hz``; low_hz/high_hz stay untargeted so the spec's band-consistency validator can
-#: never be tripped by the extractor.
+#: never be tripped by the extractor. 2026-12-24 (the author: "Fix the cutoffs"): a cutoff in another
+#: unit than Hz is ``cutoff``, in the paper's words.
 CALL_T_SPECS = (
     *CALL_T_SPECS,
     _spec("T", "filter_performed", "temporal_filtering", "performed", "bool"),
     _spec("T", "filter_band_hz", "temporal_filtering", "effective_band_hz", "band"),
+    _spec("T", "filter_cutoff", "temporal_filtering", "cutoff", "text"),
     _spec(
         "T",
         "filter_type",

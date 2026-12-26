@@ -1387,8 +1387,10 @@ class TemporalFiltering(BaseModel):
     low_hz: ProvenancedField[float]
     high_hz: ProvenancedField[float]
     order: ProvenancedField[int]
-    # highpass_only per-method param
-    cutoff: ProvenancedField[float]
+    # highpass_only per-method param. 0.8.2 (2026-12-24, the author: "Fix the cutoffs"): a cutoff
+    # the paper gives in another unit than Hz, in its words with the unit ("128 s", "sigma = 50 s"),
+    # which ``effective_band_hz`` cannot hold. A bare number is still valid, as before 0.8.2.
+    cutoff: ProvenancedField[float | str]
     # wavelet_decomposition per-method params
     scale: ProvenancedField[int]
     nominal_band_hz: ProvenancedField[tuple[float, float]]
@@ -1618,7 +1620,7 @@ PreprocStep = Annotated[
 # ships (``to_json`` dumps it), so the version stamp lives here — not on the ad-hoc batch
 # wrapper (which detaches the moment the inner object is lifted out). StudySpec's pinned
 # ``schema_version`` is asserted equal to this by the current versioned root.
-SCHEMA_VERSION = "0.8.1"
+SCHEMA_VERSION = "0.8.2"
 
 
 class MigrationInfo(BaseModel):
@@ -1682,7 +1684,7 @@ class Preprocessing(BaseModel):
         :class:`ReplicationSpec` level.
     """
 
-    schema_version: Literal["0.8.1"] = "0.8.1"
+    schema_version: Literal["0.8.2"] = "0.8.2"
     written_under: str | None = None  # None on input -> normalized to schema_version below
     written_under_inferred: bool = False
     migration: MigrationInfo | None = None

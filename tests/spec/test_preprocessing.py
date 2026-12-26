@@ -1643,10 +1643,10 @@ def test_v0_3_0_step_invariant_fires_on_field_id_mismatch() -> None:
 
 
 def test_v0_3_0_version_and_frozen_predecessors() -> None:
-    # Predecessors are demoted to version constants; the 0.4.x line (currently 0.8.1) is the live root.
+    # Predecessors are demoted to version constants; the 0.4.x line (currently 0.8.2) is the live root.
     from fmri_repro.spec import v0_1_0, v0_2_0
 
-    assert CurrentStudySpec.model_fields["schema_version"].default == "0.8.1"
+    assert CurrentStudySpec.model_fields["schema_version"].default == "0.8.2"
     assert v0_1_0.SCHEMA_VERSION == "0.1.0"
     assert v0_2_0.SCHEMA_VERSION == "0.2.0"
 
@@ -1656,12 +1656,12 @@ def test_v0_3_0_native_preprocessing_stamp() -> None:
         applies_to=[_bold_ref()], base_pipeline=NotApplicable(), steps=[_brain_extraction()]
     )
     # A natively-written document: schema_version == written_under, no migration record.
-    assert prep.schema_version == "0.8.1"
-    assert prep.written_under == "0.8.1"
+    assert prep.schema_version == "0.8.2"
+    assert prep.written_under == "0.8.2"
     assert prep.written_under_inferred is False
     assert prep.migration is None
     # written_under survives a round-trip (normalized from None on input).
-    assert Preprocessing.model_validate_json(prep.model_dump_json()).written_under == "0.8.1"
+    assert Preprocessing.model_validate_json(prep.model_dump_json()).written_under == "0.8.2"
 
 
 def test_v0_3_0_migration_record_requires_divergent_written_under() -> None:
@@ -1669,7 +1669,7 @@ def test_v0_3_0_migration_record_requires_divergent_written_under() -> None:
     # (that is a native document, not a migrated one) -> rejected.
     with pytest.raises(ValidationError, match="written_under == schema_version"):
         Preprocessing(
-            written_under="0.8.1",
+            written_under="0.8.2",
             migration=pp_mod.MigrationInfo(migrated_from="0.2.0", migrator_version="x"),
             applies_to=[_bold_ref()],
             base_pipeline=NotApplicable(),
@@ -1875,3 +1875,13 @@ def test_0_8_1_adds_regression_and_the_image_targets_and_keeps_the_old_members()
         "structural",
         "functional",
     }
+
+
+# 0.8.2 (2026-12-24, the author: "Fix the cutoffs")
+
+
+def test_0_8_2_the_filter_cutoff_holds_the_papers_words_and_still_a_number() -> None:
+    field = pp_mod.TemporalFiltering.model_fields["cutoff"].annotation
+    for value in ("128 s", "sigma = 50 s", 100.0):
+        got = field.model_validate(_pf_extracted("cutoff", value, type(value)).model_dump())
+        assert got.extraction.value == value and type(got.extraction.value) is type(value)

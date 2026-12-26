@@ -382,6 +382,10 @@ def migrate_to_current(doc: dict[str, Any]) -> dict[str, Any]:
     # IntensityCorrectionTarget gains structural and functional (the image corrected). The old
     # target members stay, so every 0.8.0 document is valid unchanged.
 
+    # 0.8.1 -> 0.8.2 (PATCH, pure re-stamp -- NO doc transform; 2026-12-24, the author: "Fix the
+    # cutoffs"): TemporalFiltering.cutoff also takes the paper's words with their unit. A number
+    # is still valid, so every 0.8.1 document is valid unchanged.
+
     # The re-stamp hops and the transforms fall through to the single stamp write below;
     # migrator_version is f-string-generated from SCHEMA_VERSION.
     out["schema_version"] = SCHEMA_VERSION

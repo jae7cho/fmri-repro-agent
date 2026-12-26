@@ -44,6 +44,10 @@ _BAND_PASS = "The data were band-pass filtered (0.01-0.1 Hz)."
         # stored, the checking pass's words: read wrongly, or rightly by the same accident
         ("0.02 Hz (high-pass cutoff from 50 s period)", None),  # was (0.02, 50.0)
         ("low-pass filter sigma = 1.55", None),  # was (None, 1.55)
+        # stored (bachtiar_2015, 2026-12-24): parted at its "to"; an edge in seconds is no edge in Hz
+        ("high-pass temporal filtering equivalent to 100 s", None),  # was (None, 100.0)
+        ("10-100 seconds", None),  # was (10.0, 100.0)
+        ("0.01-0.1 Hz (100-10 s)", (0.01, 0.1)),  # control: the edges are in Hz
         ("0.008 Hz (high-pass)", None),  # was (0.008, None)
         # the band stands after a word that holds a hyphen
         ("band-pass 0.01-0.1 Hz", (0.01, 0.1)),  # was (None, 0.01)

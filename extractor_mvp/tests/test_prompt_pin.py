@@ -269,7 +269,11 @@ _PINNED = {
     #: model's own high-pass filter, are analysis, as its motion and trend covariates were already.
     #: Drawn 2026-12-23 on Sonnet 5.5, 17 papers x 2 (results/fix20_model_terms_2026-12-23).
     #: Superseded value was 90e8f0cf0e42751b5c5980fb041dd1c479ab7d8787044e457d9528ad9e277100.
-    "TEMPORAL_VOLUME_PROMPT": "f32149166feea15b01b0e5d53c183932e4d570586292a555369f48e6be078414",
+    #: UPDATED 2026-12-24 (the author: "Fix the cutoffs"; a vintage event, deliberate): filter_cutoff,
+    #: a cutoff the text gives in another unit than Hz, in its words. Drawn that day on Sonnet 5.5,
+    #: 28 papers x 2 (results/fix23_filter_cutoff_2026-12-24). Superseded
+    #: value was f32149166feea15b01b0e5d53c183932e4d570586292a555369f48e6be078414.
+    "TEMPORAL_VOLUME_PROMPT": "029802d088c6ee15899072dcedcca695cd49362d9361ff0f92bff09e32ad6789",
     #: UPDATED 2026-10-28, the author's item 4: coregistration method = the tool, cost_function =
     #: bbr | mutual_information | correlation_ratio | other. Superseded SPATIAL_PROMPT value (item 2):
     #: 95189d772ff6dbe3e547a1cff69941adf4a4f084aaab75f11b4d6d9648b42b80.
@@ -636,10 +640,14 @@ _PINNED_REQUEST_SCHEMAS = {
     #: UPDATED 2026-12-03 (with TEMPORAL_VOLUME_PROMPT): the resting_state_features list joins
     #: the schema. Superseded value was
     #: 77216805632d21ef13c846055ff50a029425c49ff5e8f03c06562e13c843592a.
+    #: UPDATED 2026-12-24 (with TEMPORAL_VOLUME_PROMPT): filter_cutoff joins the schema, here and
+    #: in HopTemporalExtraction. Superseded values were
+    #: 88a54a8bbce575ee7c96ac55b81780b636381e441c59905a646e0e7683ed5e9e and
+    #: ff598ffa14809ae6ad734a5d9814ec044ec54841de3cff9c379d2aee98a66c84.
     (
         "coverage_extractor",
         "TemporalVolumeExtraction",
-    ): "88a54a8bbce575ee7c96ac55b81780b636381e441c59905a646e0e7683ed5e9e",
+    ): "cbb6d45ec9e97b66046328dd615ed507e2cb0e6b43837bf625e2f78520581d0c",
     (
         "coverage_extractor",
         "SpatialExtraction",
@@ -651,7 +659,7 @@ _PINNED_REQUEST_SCHEMAS = {
     (
         "citation_hop",
         "HopTemporalExtraction",
-    ): "ff598ffa14809ae6ad734a5d9814ec044ec54841de3cff9c379d2aee98a66c84",
+    ): "82b34f011e1aad167ce2e0f07360915197ae7d835348870b6dd82edfe47904f3",
     (
         "citation_hop",
         "HopSpatialExtraction",

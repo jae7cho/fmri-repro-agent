@@ -1620,6 +1620,8 @@ def _parse_number(raw: object, *, integer: bool) -> float | int | None:
 #: band with and without it on every stored band string), and here it would turn "0.1-Hz" into
 #: "0.1-", a high-pass.
 _BAND_MARK = re.compile(r"-(?![^\W\d_])")
+#: An edge whose number is in seconds ("100 s", "128-s"): a period or a width, no frequency.
+_SECONDS_EDGE = re.compile(r"\D*\d[\d.,]*\s*-?\s*(?:s|secs?|seconds?)\b", re.IGNORECASE)
 
 
 def _parse_band(raw: object) -> tuple[float | None, float | None] | None:
@@ -1632,12 +1634,18 @@ def _parse_band(raw: object) -> tuple[float | None, float | None] | None:
     hyphen of the string. Before, the checking pass's "high-pass with a 50 s cutoff period (0.02
     Hz)" was parted inside "high-pass" and read as the low-pass (None, 50.0), which its quote
     supported: six stored values, bassett_2011 and hermans_2024. It holds no range mark and is
-    no band now ("value_not_numeric"); "band-pass 0.01-0.1 Hz" is (0.01, 0.1)."""
+    no band now ("value_not_numeric"); "band-pass 0.01-0.1 Hz" is (0.01, 0.1).
+
+    An edge in seconds makes it no band (2026-12-24, the author: "Fix the cutoffs"). Before, the
+    checking pass's "high-pass temporal filtering equivalent to 100 s" was parted at its "to" and
+    read as the low-pass (None, 100.0), bachtiar_2015. Such a cutoff has its own field, ``cutoff``."""
     text = str(raw).strip().replace("\u2013", "-").replace("\u2014", "-").replace(" to ", "-")
     mark = _BAND_MARK.search(text)
     if mark is None:
         return None
     low_s, high_s = text[: mark.start()], text[mark.end() :]
+    if _SECONDS_EDGE.match(low_s) or _SECONDS_EDGE.match(high_s):
+        return None
     low = next(iter(read_numbers(low_s)), None)
     high = next(iter(read_numbers(high_s)), None)
     if low is None and high is None:
@@ -2340,7 +2348,7 @@ def _assemble(
     def _build(kind: str, cls: Any, **structural: Any) -> Any:
         fields = {spec.field_id: _cov(kind, spec.field_id, spec.t) for spec in SPECS_BY_KIND[kind]}
         # A field of the class the coverage calls do not ask (temporal_filtering's low_hz, high_hz,
-        # cutoff, scale, nominal_band_hz and method -- DESIGN_report_v2.md §1a) is untargeted.
+        # scale, nominal_band_hz and method -- DESIGN_report_v2.md §1a) is untargeted.
         for name in cls.model_fields:
             if name not in fields and name not in cls.STRUCTURAL_FIELDS and name not in structural:
                 fields[name] = _missing_pf(name, str, untargeted)

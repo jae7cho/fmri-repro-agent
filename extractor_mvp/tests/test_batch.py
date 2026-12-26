@@ -49,7 +49,8 @@ def test_run_batch_end_to_end(canned_batch: None, tmp_path: Path):
     # 76 -> 77, 2026-11-05 (schema 0.6.3, fix 5): call T's filter_pass_type answered missing too.
     # 77 -> 79, 2026-11-26 (D4, B2): call S's method and warp of spatial normalization answered
     # missing too.
-    assert r.n_missing_not_stated == 79
+    # 79 -> 80, 2026-12-24 (schema 0.8.2): call T's filter_cutoff answered missing too.
+    assert r.n_missing_not_stated == 80
     assert r.likely_multi_acquisition is False
     assert r.error_message is None
 

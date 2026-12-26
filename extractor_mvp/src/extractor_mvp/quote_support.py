@@ -745,6 +745,12 @@ def coverage_value_supported(dotted: str, value: object, quote: str) -> bool | N
             return bool(numbers) and all(number_in_quote(float(n), quote) for n in numbers)
         except (TypeError, ValueError):
             return False
+    if dotted == "temporal_filtering.cutoff":
+        # 2026-12-24 (the author: "Fix the cutoffs"): the paper's words, and each number of them in
+        # the quote, as for a band; words with no digit ("three cycles per scan") are judged by the
+        # checking pass, as any text is
+        stated = list(read_numbers(str(value or "")))
+        return all(number_in_quote(n, quote) for n in stated) if stated else None
     # 2026-11-09 (the author's item 2): text, list and term fields are matched literally only for
     # the items that are tool names (is_tool_name); a field with no tool-name item is judged by the
     # checking pass only (None).

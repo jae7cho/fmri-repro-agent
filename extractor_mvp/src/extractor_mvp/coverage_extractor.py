@@ -288,6 +288,8 @@ step_order_parts: when the text states a DIFFERENT order for different parts of 
 filter_performed: was the BOLD time series temporally filtered (band-pass, high-pass, low-pass)?
 filter_band_hz: the band in Hz as "low-high" ("0.01-0.1"); a high-pass only as "low-" ("0.008-");
   a low-pass only as "-high" ("-0.1"). The numbers exactly as the text writes them.
+filter_cutoff: a cutoff the text gives in another unit than Hz, as it writes it, with the unit
+  ("128 s", "sigma = 50 s").
 filter_pass_type: the band's shape. members: high_pass, low_pass, band_pass ("high-pass",
   "bandpass", ...).
 filter_type: the filter's design, not its band's shape. members: butterworth, fir, iir,
