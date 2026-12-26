@@ -7316,3 +7316,82 @@ Commits here: `ae28379`, `55f1812`, then this entry.
 Notes (gitignored): `extractor_mvp/results/readme_example_2026-12-24/`.
 
 Commits here: `4ab855d`, then this entry.
+
+---
+
+## 2026-12-26 — five papers drawn at random: labels merged, frozen, run and scored
+
+The work was done on 2026-12-24.
+
+- The author: "can you download another paper set for us to test - maybe like 5", "Draft the labels", "Keep all
+  three", "Merge, freeze, run". Aitken 2022, Bachtiar 2015, Jia 2026, Pennick 2012 and Sajid 2023, drawn by a rule
+  and a seed written first (`docs/FREEZE_random5_2026-12-24.md`).
+- **Labels:** 112 rows drafted by the assistant from the PDFs, three open calls ruled on by the author, merged
+  before the run. No other label cell changed, and the stored draws of the 17 papers and the three held-out papers
+  score the same as before.
+- **Run:** `b2549af`, 3 draws, Sonnet 5.5 through claude -p on the author's Claude plan, 183 calls, 0 failed.
+- **Pinned scorers:** 94, 91 and 91 of 112 label rows agree. Of the 62 steps and packages the papers state, the
+  report gives 56, 54 and 53. Of the other 50 rows it reports none.
+- **Causes of the 18, 21 and 21 rows that do not agree:**
+  - Not found, the same five in every draw: Pennick's high-pass filter and linear detrending (stated with its
+    connectivity analysis), Sajid's five dummy scans (only in a table), and connectivity computed from task runs
+    (Pennick, Sajid).
+  - Found, but reported against partially reported: 5 in each draw. SPM12 and SPM2, whose version is in the
+    name: 3 in each.
+  - Motion correction named for the package: 3, 3 and 4. The report's tool line names the right package in all 15.
+  - A package under another spelling (ANTs, E-Prime 1.2): 0, 2 and 2. Two ways of saying no: 2, 3 and 2.
+- **A wrong value that these counts do not show.** Bachtiar's high-pass filter at 100 s is printed as "low-pass
+  100.0 Hz" in draws 1 and 2 (`extractor._parse_band` reads the seconds as Hz), and Aitken's 128 s cutoff is left
+  out in every draw. Eleven labeled papers and teams give a cutoff in seconds in their own text (these two,
+  bassett_2011, glasser2016_nature, seven NARPS teams), and no stored report gives one of them correctly. The
+  other numbers checked in these five papers are right wherever the report gives them. Fixed in the next entry.
+- **How to read it:** these papers have one answer per step, so the largest cause on the 17 papers (several
+  datasets, one answer) cannot occur here. The labels were drafted by a Claude model and the extractor is
+  another, so readings they share count as agreement. No second person has labeled these papers.
+- **Checks**, on the merged labels: extractor_mvp 2,772 passed (2 skipped), root 376; CI green on `1a9201e`.
+
+Notes (gitignored): `extractor_mvp/results/random5_2026-12-24/`.
+
+Commits here: `1a9201e`, then this entry.
+
+---
+
+## 2026-12-26 (2) — filter cutoffs in seconds reach the report
+
+The work was done on 2026-12-24.
+
+- The author: "Fix the cutoffs" (the entry above found them lost or misread).
+- **Cause:** call T asked for a band in Hz and nothing else, so "128 s" had no field. The checking pass's words for
+  it went to the band, where "high-pass temporal filtering equivalent to 100 s" was parted at its "to" and read as
+  a low-pass at 100 Hz.
+- **Change:**
+  - One new line in call T, `filter_cutoff`: a cutoff the text gives in another unit than Hz, in its words. It
+    fills the record's `cutoff`, which existed and was never asked, and which now takes words as well as a number
+    (schema 0.8.2, a re-stamp). Each number of it must be in its quote, as for a band.
+  - An edge in seconds is no edge of a band.
+  - When the paper gives one of band and cutoff, the report shows no gap for the other.
+  - No other prompt and no scorer changed.
+- **Before the run:** the 198 stored records of the current paper sets give the same rows and the same report. Of
+  the 61 band strings in 1,787 stored records, only Bachtiar's is read differently.
+- **Run** on the author's Claude plan, Sonnet 5.5, 2 draws of 28 papers (the 17; Aitken, Bachtiar and Jia; the eight
+  NARPS teams that state a cutoff): 995 calls, 0 failed. The 17 papers took as many calls as before (237 and 240).
+  - The 11 papers and teams with a cutoff in seconds or as a sigma: 10 have it right in both draws (none before).
+    Glasser has two, sigmas of 1,000 s and 100 s: one draw gives only the first, the other gives both without the
+    word sigma.
+  - Two of these teams have code settings in the key. T54A's 100 s is its code's cutoff. 51PW writes a sigma of 50 s
+    and its code sets a cutoff of 50 s: the same number, another filter (in FSL a sigma of 50 s is a cutoff of
+    100 s). `narps.py check` compares the numbers only and counts both as the same.
+  - Also new: the two sigmas of greene_2022 and the 128 s of hermans_2024.
+  - The nine papers with a band in Hz give the same band as before in both draws.
+  - Label rows agreeing, which do not read the cutoff: the 17 papers 270 and 273 of 426 (270 and 270 before);
+    Aitken, Bachtiar and Jia 60 and 59 of 69 (60, 58 and 59); the eight teams 123 and 122 of 191 (118 and 128).
+- **How to read it:** the papers were seen before the line was written, so this is no blind test. The random-five
+  counts of the entry above stay as they were scored.
+- **Left as it is:** silchenko_2023's filter, which its label marks as deferred, is not in the report, as before.
+  ladouceur_2023 writes 0.008 mHz and the report says 0.008 Hz, as before; the checking pass now flags it.
+- **Checks:** extractor_mvp 2,782 passed (2 skipped), root 377; pre-commit clean. With each part of the change taken
+  out in a copy, a test fails.
+
+Notes (gitignored): `extractor_mvp/results/fix23_filter_cutoff_2026-12-24/`.
+
+Commits here: `d246dec`, then this entry.
